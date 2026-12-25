@@ -1,0 +1,14 @@
+#define BIND_UKURAN 104
+#define BIND_buffer 16
+#define BIND_buffer_length 64
+#define BIND_buffer_type 84
+#define BIND_LONG 3
+#define BIND_STRING 254
+#define S_UKURAN 40
+#define S_account_name 8
+#define MAKS_TEMAN 200
+#define MAKS_TUNGGU 50
+#define MAKS_ABAI 200
+#define E_player 8
+#define P_data 64
+#define JATAH_PESAN 2

@@ -1,0 +1,8 @@
+build/
+*.exe
+items.dat
+login.txt
+server.key
+server.crt
+server_data.php
+simpanan_darurat.bin*

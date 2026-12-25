@@ -1,0 +1,15 @@
+#define ENetEvent_peer 8
+#define ENetPeer_data 64
+#define tm_hari 12
+#define tm_bulan 16
+#define tm_UKURAN 36
+#define daftar_values 0
+#define daftar_at 24
+#define daftar_stale 48
+#define daftar_unique 49
+#define daftar_UKURAN 56
+#define VIEW_FLOAT 1
+#define VIEW_STRING 2
+#define VIEW_VECTOR2 3
+#define VIEW_UINT32 5
+#define VIEW_INT32 9

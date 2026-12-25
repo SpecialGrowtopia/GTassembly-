@@ -1,0 +1,14 @@
+#define IKAT_UKURAN 104
+#define IKAT_length 0
+#define IKAT_buffer 16
+#define IKAT_buffer_length 64
+#define IKAT_buffer_type 84
+#define ENET_address 36
+#define ENET_data 64
+#define ENET_state 72
+#define ENET_PEER_UKURAN 472
+#define ENET_peers 56
+#define ENET_peerCount 64
+#define ENET_EVENT_UKURAN 32
+#define ENET_EVENT_peer 8
+#define ENET_ADDRESS_host 6
