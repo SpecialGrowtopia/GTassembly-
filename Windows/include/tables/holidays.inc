@@ -1,0 +1,7 @@
+HOLIDAY 1, 2, 13, holiday_valentine, banner_valentine, "valentines-theme"
+HOLIDAY 2, 3, 14, holiday_patrick, banner_plain, "patricks-theme"
+HOLIDAY 5, 5, 5, holiday_cinco, banner_split, "cinco-theme"
+HOLIDAY 6, 7, 10, holiday_summerfest, banner_plain, "summerfest-theme"
+HOLIDAY 8, 10, 23, holiday_halloween, banner_plain, ""
+HOLIDAY 18, 0, 0, holiday_growth, banner_plain, "g4g-theme"
+HOLIDAY 0, 0, 0, nothing, banner_plain, ""

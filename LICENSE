@@ -1,3 +1,30 @@
+GTASSEMBLY - ADDITIONAL TERMS
+
+Copyright (c) 2026 SpecialGrowtopia
+
+These terms cover the work SpecialGrowtopia made in this repository. They are
+added to the Apache License 2.0 below. Parts made by others keep their own
+license, see the NOTICE file.
+
+1. EXPERIMENTAL
+   This software is experimental. It may be incomplete, may contain bugs and
+   may change or stop working at any time.
+
+2. NO RESPONSIBILITY FOR DAMAGE
+   You use this software at your own risk. SpecialGrowtopia is not responsible
+   for any damage of any kind, including lost or corrupted data, broken
+   devices, downtime, security problems, banned accounts, lost money or claims
+   from other people.
+
+3. REQUIRED CREDIT
+   If you fork, use, modify, host or redistribute this software, you must show
+   this line in your README, or in another place that is easy to see, and keep
+   it in the NOTICE file:
+
+       Base From SpecialGrowtopia
+
+===============================================================================
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

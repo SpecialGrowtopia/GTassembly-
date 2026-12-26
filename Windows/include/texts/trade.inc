@@ -1,0 +1,13 @@
+TEXT trade_with_self, "Trading with yourself? You would always win."
+TEXT trade_you_are_busy, "Finish the trade you have open first."
+TEXT trade_they_are_busy, "`w\001`` is busy with another trade."
+TEXT trade_refused, "`w\001`` can't trade with you right now."
+TEXT trade_blocks_items, "You can't do that in the middle of a trade."
+
+TEXT trade_offer_title, "\001 offers"
+TEXT trade_offer_changed, "`4Look again!`` The offer has changed."
+TEXT trade_wait_for_other, "You are set. Waiting for `w\001``..."
+TEXT trade_done, "`2Trade completed`` with `w\001``. Enjoy!"
+TEXT trade_cancelled, "`w\001`` called off the trade."
+TEXT trade_item_gone, "`4Trade stopped!`` Something on offer is no longer there. Nobody lost anything."
+TEXT trade_no_room, "`4Trade stopped!`` Someone's backpack has no room for it. Nobody lost anything."

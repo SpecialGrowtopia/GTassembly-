@@ -3,21 +3,17 @@ setlocal
 title GTassembly
 cd /d "%~dp0"
 if not defined MSYS2 set "MSYS2=C:\msys64\ucrt64\bin"
-set "PATH=%~dp0librally;%MSYS2%;%PATH%"
-for %%F in (GTassembly.exe Graphic-Cache\items.dat Https\server.crt Https\server.key) do if not exist "%%F" (
-    echo %%F tidak ada.
+set "PATH=%~dp0librally\mysql;%MSYS2%;%PATH%"
+if not exist GTassembly.exe (
+    echo GTassembly.exe is missing. Run make first.
     pause
     exit /b 1
 )
-where /q libstdc++-6.dll
+where /q libssl-4-x64.dll
 if errorlevel 1 (
-    echo DLL MSYS2 tidak ditemukan di %MSYS2%.
+    echo libssl-4-x64.dll is missing. Install the MSYS2 openssl package.
     pause
     exit /b 1
 )
 "%~dp0GTassembly.exe"
-set "KODE=%ERRORLEVEL%"
-if "%KODE%"=="0" exit /b 0
-echo Server berhenti dengan kode %KODE%.
-pause
-exit /b %KODE%
+if not "%ERRORLEVEL%"=="0" pause

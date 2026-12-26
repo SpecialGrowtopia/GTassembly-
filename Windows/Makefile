@@ -1,21 +1,28 @@
-ifeq ($(origin CXX),default)
-CXX := g++
-endif
-program := GTassembly.exe
-sources := $(sort $(shell find CoreDat SourceDat Database Https librally otc -name '*.S'))
-objects := $(sources:%=build/%.o)
-ldflags := -Wl,--gc-sections,--dynamicbase,--nxcompat,--high-entropy-va $(if $(shell command -v ld.lld),-fuse-ld=lld)
-libs    := -Llibrally -lssl -lcrypto -l:libmariadb.lib -lws2_32 -lwinmm
+CC := gcc
+EXE := GTassembly.exe
+ENET := librally/enet/windows
+ASFLAGS := -Iinclude -I$(ENET) -I.
+LDFLAGS := -s -static-libgcc -Wl,--gc-sections,--no-insert-timestamp
+LDLIBS := librally/mysql/libmariadb.lib -lssl -lcrypto -lws2_32 -lwinmm -luser32
+export TMP := $(CURDIR)/build
+export TEMP := $(TMP)
+$(shell mkdir -p build)
+EDGES := otc/edge_first.S otc/edge_last.S
+SOURCES := $(filter-out $(EDGES),$(wildcard CoreDat/*.S SourceDat/*.S Database/*.S Https/*.S otc/*.S)) $(wildcard $(ENET)/*.S)
+OBJECTS := $(patsubst %.S,build/%.o,otc/edge_first.S $(SOURCES) otc/edge_last.S)
 
-$(program): $(objects)
-	@echo "LINK  $@"
-	@$(CXX) $^ -s -o $@ $(ldflags) $(libs)
+$(EXE): $(OBJECTS)
+	$(CC) $(LDFLAGS) -o $@ $(OBJECTS) $(LDLIBS)
 
-build/%.o: % $(shell find include -name '*.inc')
+build/Https/answer.o: Https/page.html
+build/Database/save.o: Database/schema.sql
+
+build/%.o: %.S
 	@mkdir -p $(@D)
-	@echo "AS    $<"
-	@$(CXX) -Iinclude -c $< -o $@
+	$(CC) $(ASFLAGS) -MMD -MP -c -o $@ $<
 
-.PHONY: clean
 clean:
-	rm -rf build
+	rm -rf build $(EXE)
+
+-include $(OBJECTS:.o=.d)
+.PHONY: clean

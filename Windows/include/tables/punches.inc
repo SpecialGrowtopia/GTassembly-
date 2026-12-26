@@ -1,0 +1,23 @@
+TABLE punches, 2
+.short 138, 1
+.short 2976, 1
+.short 366, 2
+.short 472, 3
+.short 594, 4
+.short 768, 5
+.short 900, 6
+.short 930, 8
+.short 1204, 10
+.short 1738, 11
+.short 1484, 12
+.short 3066, 17
+.short 5206, 17
+.short 7504, 17
+.short 10288, 17
+.short 2636, 29
+.short 2908, 29
+.short 2952, 29
+.short 3070, 29
+.short 3108, 29
+.short 3466, 29
+ENDTABLE

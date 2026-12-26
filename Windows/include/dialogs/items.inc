@@ -1,0 +1,25 @@
+TEXT dlg_drop, "set_default_color|`o\nadd_label_with_icon|big|`wDrop \001``|left|\002|\nadd_textbox|How many will you put on the ground? You carry \003.|left|\nadd_text_input|count||\003|5|\nembed_data|itemID|\002\nend_dialog|drop_item|Cancel|Drop|\n"
+TEXT dlg_trash, "set_default_color|`o\nadd_label_with_icon|big|`4Trash \001``|left|\002|\nadd_textbox|How many will you throw away? You carry \003, and trash never comes back.|left|\nadd_text_input|count||0|5|\nembed_data|itemID|\002\nend_dialog|trash_item|Cancel|Trash|\n"
+TEXT dlg_offer, "set_default_color|`o\nadd_label_with_icon|big|`wOffer \001``|left|\002|\nadd_textbox|How many will you put in the trade? You carry \003.|left|\nadd_text_input|count||\003|5|\nembed_data|itemID|\002\nend_dialog|trade_item|Cancel|Offer|\n"
+
+TEXT dlg_info, "set_default_color|`o\nadd_label_with_ele_icon|big|`w\001``|left|\002|0|\nadd_spacer|small|\nadd_textbox|\003|left|\nembed_data|itemID|\002\n"
+TEXT dlg_info_rarity, "add_textbox|Rarity: `w\001``|left|\n"
+TEXT dlg_info_lock, "add_smalltext|It guards the tiles around it. Only the owner and trusted players can change them.|left|\n"
+TEXT dlg_info_flip, "add_smalltext|It faces the way you face when you place it.|left|\n"
+TEXT dlg_info_wrench, "add_smalltext|Use a Wrench on it to change its settings.|left|\n"
+TEXT dlg_info_seedless, "add_smalltext|It never leaves a seed behind.|left|\n"
+TEXT dlg_info_keep, "add_smalltext|It does not break apart. It returns to your backpack when there is room.|left|\n"
+TEXT dlg_info_transmute, "add_smalltext|It can be transmuted.|left|\n"
+TEXT dlg_info_zombie, "add_smalltext|It hurts zombies.|left|\n"
+TEXT dlg_info_locked_world, "add_smalltext|It works only in a world with a World Lock.|left|\n"
+TEXT dlg_info_end, "end_dialog|continue||OK|\n"
+
+TEXT dlg_favorites, "set_default_color|`o\nadd_label_with_icon|big|`wFavorite Items``|left|13814|\nadd_textbox|Your favorites stay together in your backpack, 20 at most.|left|\nadd_textbox|To let one go, select it there and press the favorite button again.|left|\nend_dialog|unfavorite_items_dialog||OK|\n"
+
+TEXT dlg_find, "set_default_color|`o\nadd_label_with_icon|big|`wItem Finder``|left|32|\nadd_text_input|n|Name contains||26|\nadd_searchable_item_list||sourceType:allItems;listType:iconWithCustomLabel;resultLimit:30|n|\nadd_quick_exit|\nend_dialog|find_item|||\n"
+
+TEXT dlg_trade, "set_default_color|`o\nadd_label_with_icon|big|`wConfirm Trade``|left|18|\nadd_textbox|You are trading with `w\001``. Read both lists well, a finished trade stays finished.|left|\nadd_label|small|`4You give``|left|\n"
+TEXT dlg_trade_item, "add_label_with_icon|small|`w\001`` \002|left|\003|\n"
+TEXT dlg_trade_none, "add_smalltext|Nothing at all|left|\n"
+TEXT dlg_trade_get, "add_spacer|small|\nadd_label|small|`2You get``|left|\n"
+TEXT dlg_trade_end, "add_spacer|small|\nadd_button|cancel|Call It Off|noflags|0|0|\nend_dialog|trade_confirm||Trade|\n"
