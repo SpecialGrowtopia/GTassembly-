@@ -6,7 +6,7 @@ This is still experimental, but working. Open for PR!
 
 ![GTassembly running in the game](screenshot.png)
 
-## How to run it
+## How to run it on Windows
 
 ### 1. Install
 
@@ -69,3 +69,75 @@ If it does not start, the window shows why.
 Open Growtopia, type a new GrowID and password, then click **I'm new here**.
 
 To stop the server, press Ctrl+C once in its window and wait for `Closed. Everything is saved.`
+
+## How to run it on Linux
+
+The server runs on Linux, the game still runs on your Windows PC. Tested on Ubuntu 22.04.
+
+### 1. Install
+
+```sh
+sudo apt update && sudo apt install git gcc make libssl-dev libmariadb-dev mariadb-server
+```
+
+### 2. Build
+
+```sh
+git clone https://github.com/SpecialGrowtopia/GTassembly-.git
+cd GTassembly-/Linux
+make -j4
+sudo setcap cap_net_bind_service=+ep gtassembly
+```
+
+The last line lets the server use port 443 without root. Run it again after every `make`.
+
+### 3. Make a database user
+
+Change `your-password` first:
+
+```sh
+sudo mariadb -e "GRANT ALL ON gtassembly.* TO gtassembly@localhost IDENTIFIED BY 'your-password'"
+```
+
+### 4. Make a certificate
+
+Run this in the `Linux` folder:
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=GTassembly" -addext "basicConstraints=critical,CA:FALSE" -addext "extendedKeyUsage=serverAuth" -addext "subjectAltName=DNS:www.growtopia1.com,DNS:www.growtopia2.com" -keyout Https/private-key.pem -out Https/certificate.pem
+```
+
+Never share `Https/private-key.pem`.
+
+### 5. Add items.dat
+
+On your Windows PC, join the official Growtopia server once, so the game downloads `items.dat`. Then open Command Prompt and run this, with your own server login:
+
+```bat
+scp "%LOCALAPPDATA%\Growtopia\cache\items.dat" user@your-server-ip:GTassembly-/Linux/Graphic-Cache
+```
+
+### 6. Start
+
+Run `./gtassembly` once on the server. It makes `settings.txt` and stops with a database error. This is normal. Open the file with `nano settings.txt` and change these lines:
+
+```text
+address|your-server-ip
+database_user|gtassembly
+database_password|your-password
+```
+
+Run `./gtassembly` again. The server is running when you see `Player records are ready`. Open UDP port 17091 and TCP port 443 in your firewall.
+
+To keep it running after you close SSH, press Ctrl+C and use `nohup ./gtassembly &`. Stop it with `pkill gtassembly`.
+
+### 7. Play
+
+Run this in Command Prompt on your Windows PC and click **Yes**:
+
+```bat
+scp user@your-server-ip:GTassembly-/Linux/Https/certificate.pem .
+certutil -user -addstore Root certificate.pem
+```
+
+Then do steps 5 and 7 for Windows, but write your server IP in the hosts file, not `127.0.0.1`. Other players need `certificate.pem` and these steps too.

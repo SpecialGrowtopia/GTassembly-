@@ -1,0 +1,15 @@
+OPTION client, client, 0, 0
+OPTION like, like, 0, 0
+OPTION protocol, number, 1, 0x7fffffff
+OPTION accept, accept, 1, 120
+OPTION cache_host, text, 1, 255
+OPTION cache_path, text, 1, 255
+OPTION blocked, text, 0, 4096
+OPTION features, pattern, 1, 4096
+OPTION button, button, 2, 1024
+OPTION flags_menu, text, 0, 255
+OPTION flags_world, text, 0, 255
+OPTION map_version, number, 0, 65535
+OPTION map_value, number, 0, 0x7fffffff
+OPTION gem_bits, number, 32, 64
+OPTION unsized, types, 0, 255

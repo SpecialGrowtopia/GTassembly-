@@ -2,3 +2,4 @@
 *.bat text eol=crlf
 *.dll binary
 *.lib binary
+*.inc linguist-language=Assembly

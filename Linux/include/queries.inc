@@ -1,0 +1,28 @@
+QUERY life_lock, "", "biii", "SELECT life,batch,layout,items FROM server_life WHERE id=1 FOR UPDATE"
+QUERY life_step, "i", "", "UPDATE server_life SET batch=? WHERE id=1"
+QUERY life_take, "bii", "", "UPDATE server_life SET life=?,batch=0,layout=?,items=? WHERE id=1"
+
+QUERY account_save, "iiiibbi", "", "UPDATE account SET gems=?,vault=?,level=?,xp=?,profile=?,bag=? WHERE id=?"
+QUERY world_save, "biib", "", "REPLACE INTO world (name,owner_id,owned_at,data) VALUES (?,?,?,?)"
+QUERY gift_done, "ii", "", "DELETE FROM gift WHERE account_id=? AND id<=?"
+
+QUERY account_load, "i", "ibiiiiiibb", "SELECT id,name,role,born,gems,vault,level,xp,profile,bag FROM account WHERE id=?"
+QUERY gift_load, "i", "iii", "SELECT id,item_id,amount FROM gift WHERE account_id=? ORDER BY id LIMIT 200"
+QUERY bond_load, "i", "iiib", "SELECT b.other_id,b.friend,b.ignored,a.name FROM bond b JOIN account a ON a.id=b.other_id WHERE b.account_id=?"
+QUERY world_list, "i", "b", "SELECT name FROM world WHERE owner_id=? ORDER BY owned_at DESC LIMIT 200"
+QUERY world_load, "b", "iib", "SELECT owner_id,owned_at,data FROM world WHERE name=?"
+
+QUERY account_find, "b", "ibb", "SELECT id,name,password FROM account WHERE name_key=?"
+QUERY account_by_key, "b", "ib", "SELECT a.id,a.name FROM login_key k JOIN account a ON a.id=k.account_id WHERE k.digest=?"
+QUERY account_name, "b", "ib", "SELECT id,name FROM account WHERE name_key=?"
+QUERY account_seek, "i", "ib", "SELECT id,name FROM account WHERE id=?"
+QUERY account_add, "bbbi", "", "INSERT INTO account (name,name_key,password,born) VALUES (?,?,?,?)"
+QUERY account_rehash, "bib", "", "UPDATE account SET password=? WHERE id=? AND password=?"
+QUERY login_key_add, "bii", "", "REPLACE INTO login_key (digest,account_id,used_at) VALUES (?,?,?)"
+QUERY login_key_trim, "ii", "", "DELETE FROM login_key WHERE account_id=? AND used_at<(SELECT used_at FROM (SELECT used_at FROM login_key WHERE account_id=? ORDER BY used_at DESC LIMIT 1 OFFSET 7) newest)"
+
+QUERY bond_pair, "iiii", "iii", "SELECT account_id,friend,ignored FROM bond WHERE (account_id=? AND other_id=?) OR (account_id=? AND other_id=?)"
+QUERY bond_count, "ii", "iiiii", "SELECT account_id,COUNT(IF(friend=3,1,NULL)),COUNT(IF(friend=1,1,NULL)),COUNT(IF(friend=2,1,NULL)),COUNT(IF(ignored,1,NULL)) FROM bond WHERE account_id IN (?,?) GROUP BY account_id"
+QUERY bond_put, "iiiiiiiiii", "", "REPLACE INTO bond (account_id,other_id,friend,ignored,since) VALUES (?,?,?,?,?),(?,?,?,?,?)"
+QUERY bond_clean, "ii", "", "DELETE FROM bond WHERE account_id IN (?,?) AND friend=0 AND ignored=0"
+QUERY login_key_used, "ibi", "", "UPDATE login_key SET used_at=? WHERE digest=? AND used_at<?"

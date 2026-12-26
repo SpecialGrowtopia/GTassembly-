@@ -1,0 +1,12 @@
+TEXT dlg_worlds, "set_default_color|`o\nstart_custom_tabs|\n"
+TEXT dlg_worlds_tab, "add_custom_button|myWorldsUiTab_\001|image:interface/large/btn_tabs2.rttex;image_size:228,92;frame:\002,\001;width:0.15;|\n"
+TEXT dlg_worlds_locked, "end_custom_tabs|\nadd_label|big|`wWorlds You Own``|left|\nadd_smalltext|Newest first. Press one to go there.|left|\nadd_spacer|small|\n"
+TEXT dlg_worlds_home, "end_custom_tabs|\nadd_label|big|`wHome World``|left|\nadd_textbox|Choosing a home world is not possible yet.|left|\n"
+TEXT dlg_worlds_favorite, "end_custom_tabs|\nadd_label|big|`wFavorite Worlds``|left|\nadd_textbox|Saving favorite worlds is not possible yet.|left|\n"
+TEXT dlg_worlds_row, "add_button|\001|\001|noflags|0|0|\n"
+TEXT dlg_worlds_none, "add_textbox|Nothing is yours so far. Put down a World Lock where nobody else has one, and that world gets a button here.|left|\n"
+TEXT dlg_worlds_end, "add_quick_exit|\nend_dialog|worlds_list||Close|\n"
+
+TEXT dlg_gazette, "set_default_color|`o\nadd_label_with_icon|big|`w\003 News``|left|5016|\nadd_image_button|banner|\001|bannerlayout||\nadd_smalltext|\002|left|\n"
+TEXT dlg_gazette_holiday, "add_textbox|\001|left|\nadd_spacer|small|\n"
+TEXT dlg_gazette_news, "add_textbox|`9Make a place of your own``|left|\nadd_textbox|Find a world nobody has claimed, put down a World Lock, and it belongs to you. Every new player starts with one in the backpack.|left|\nadd_spacer|small|\nadd_textbox|`9Play together``|left|\nadd_textbox|Use your Wrench on another player to trade or to become friends. Use it on yourself to find your own menu.|left|\nadd_spacer|small|\nadd_smalltext|Type `w/?`` in a world to see every command, or `w/news`` to read this again.|left|\nadd_quick_exit|\nend_dialog|gazette||Play|\n"

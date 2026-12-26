@@ -1,0 +1,10 @@
+build/
+/gtassembly
+/nohup.out
+/settings.txt*
+/server.log*
+/Database/*.bin*
+/Graphic-Cache/items.dat
+/Https/*.pem
+/Https/*.crt
+/Https/*.key

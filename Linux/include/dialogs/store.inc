@@ -1,0 +1,5 @@
+TEXT store_page, "set_description_text|\001\nenable_tabs|1\n"
+TEXT store_tab, "add_tab_button|\001_menu|\002|interface/large/btn_shop.rttex|\003|\004|\005|0|0||||-1|-1|||0|0|CustomParams:|\n"
+TEXT store_banner, "add_banner|interface/large/gui_shop_featured_header.rttex|0|\001|\n"
+TEXT store_item, "add_button|\001|\002|interface/large/store_buttons/store_buttons\003.rttex|\004|\005|\006|\007|0|||-1|-1||-1|-1||1||||||0|0|CustomParams:|\n"
+TEXT store_select, "select_item|\001\n"

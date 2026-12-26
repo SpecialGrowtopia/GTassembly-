@@ -1,0 +1,188 @@
+#include "core.inc"
+
+.equ ZOOM, 0x461C4000
+.equ SPAWN_LOST, WORLD_TILES / 2 + WORLD_WIDE / 2
+
+ROOM door_text, 256
+
+FN main_door
+lea rcx, [r14 + PLACE_tiles]
+xor eax, eax
+1: movzx edx, word ptr [rcx + rax * 8]
+ITEM_AT rdx
+cmp byte ptr [rdx + ITEM_kind], IS_MAIN_DOOR
+je 2f
+inc eax
+cmp eax, WORLD_TILES
+jb 1b
+mov eax, SPAWN_LOST
+2: RET
+END
+
+FN door_named
+cmp byte ptr [rsi], 0
+je 5f
+mov rax, [r14 + PLACE_notes + BUF_data]
+mov rdx, [r14 + PLACE_notes + BUF_used]
+add rdx, rax
+1: cmp rax, rdx
+jae 5f
+cmp byte ptr [rax + NOTE_kind], NOTE_DOOR
+jne 4f
+movzx ecx, byte ptr [rax + DOORNOTE_label]
+movzx edi, byte ptr [rax + DOORNOTE_target]
+add edi, ecx
+lea rdi, [rax + rdi + DOORNOTE_texts]
+movzx ecx, byte ptr [rax + DOORNOTE_id]
+xor r8d, r8d
+2: mov r9b, [rsi + r8]
+cmp r8d, ecx
+jae 3f
+xor r9b, [rdi + r8]
+inc r8d
+test r9b, 0xDF
+jz 2b
+jmp 4f
+3: test r9b, r9b
+jnz 4f
+movzx eax, word ptr [rax + NOTE_tile]
+RET
+4: movzx ecx, word ptr [rax + NOTE_size]
+add rax, rcx
+jmp 1b
+5: stc
+RET
+END
+
+FN spot_of
+mov eax, edi
+xor edx, edx
+mov ecx, WORLD_WIDE
+div ecx
+shl eax, 5
+shl edx, 5
+movd xmm0, edx
+pinsrd xmm0, eax, 1
+cvtdq2ps xmm0, xmm0
+movq rax, xmm0
+RET
+END
+
+FN place_at
+call spot_of
+mov [r15 + PLAYER_place_x], rax
+mov ecx, [r15 + PLAYER_netid]
+SAY me, set_pos, big rcx, big rax
+mov ecx, [r15 + PLAYER_netid]
+SAY me, freeze, big rcx, big 0
+SAY me, zoom, big 0, big ZOOM, big 1000
+RET
+END
+
+FN door_use, rbx
+mov esi, NOTE_DOOR
+call note_get
+jc 7f
+movzx ecx, byte ptr [rax + DOORNOTE_target]
+test ecx, ecx
+jz 7f
+movzx edx, byte ptr [rax + DOORNOTE_label]
+lea rsi, [rax + rdx + DOORNOTE_texts]
+AT rdi, door_text
+rep movsb
+mov [rdi], cl
+AT rbx, door_text
+1: mov al, [rbx]
+test al, al
+jz 2f
+inc rbx
+cmp al, ':'
+jne 1b
+mov [rbx - 1], cl
+2: cmp byte ptr [rip + door_text], 0
+jne 4f
+mov rsi, rbx
+call door_named
+jnc 3f
+call main_door
+3: mov edi, eax
+GO place_at
+4: AT rsi, door_text
+AT rdi, page
+call world_name
+jc 7f
+mov dil, RATE_travel
+call rate_take
+jc 7f
+AT rsi, door_text
+mov rdi, rbx
+GO world_go
+7: mov edi, [r15 + PLAYER_spawn]
+GO place_at
+END
+
+FN door_shut
+mov ecx, [r15 + PLAYER_netid]
+SAY me, freeze_later, big rcx, big 200, big 0
+SAY me, zoom, big 400, big ZOOM, big 1000
+mov ecx, [r15 + PLAYER_netid]
+SAY me, bubble_later, big 400, big rcx, at world_door_locked, big 1
+RET
+END
+
+FN spawn_move, rbx
+mov ebx, edi
+xchg edi, [r15 + PLAYER_spawn]
+cmp edi, ebx
+je 1f
+call tile_show
+xor word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_ON
+mov edi, ebx
+call tile_show
+xor word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_ON
+1: RET
+END
+
+FN on_activate, rbx, r12
+imul ebx, [rsi + HEAD_tile_y], WORLD_WIDE
+add ebx, [rsi + HEAD_tile_x]
+movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
+ITEM_AT rax
+movzx r12d, byte ptr [rax + ITEM_kind]
+mov edi, ebx
+cmp r12d, IS_MAIN_DOOR
+jne 1f
+call tile_far
+jmp 2f
+1: call tile_reach
+2: jc 9f
+cmp r12d, IS_DOOR
+je 3f
+cmp r12d, IS_PORTAL
+jne 4f
+3: test word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_CLOSED
+jz 4f
+mov edi, ebx
+xor esi, esi
+call tile_can
+jnc 4f
+GO door_shut
+4: mov eax, 7
+call out_begin
+mov esi, ebx
+call head_mine
+call post_world
+mov edi, ebx
+cmp r12d, IS_MAIN_DOOR
+jne 5f
+GO on_quit_to_exit
+5: cmp r12d, IS_DOOR
+je 6f
+cmp r12d, IS_PORTAL
+jne 7f
+6: GO door_use
+7: cmp r12d, IS_CHECKPOINT
+jne 9f
+GO spawn_move
+9: RET
+END

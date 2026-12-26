@@ -1,0 +1,75 @@
+[main 0] Home | Good places to start | `wWelcome to the shop!`` You are carrying `$%g`` gems. Pick a tab above to see everything.
+banner 1
+upgrade_backpack | Backpack Upgrade | bag | - | bag | 1:0,1 | Adds `w10 slots`` to your backpack for good. Each upgrade costs more than the last.
+= small_lock
+= world_lock
+= door_sign_pack
+= small_seed_pack
+= clothes_pack
+
+[locks 1] Locks | Keep your builds safe | Lock it before you leave it. Break a lock you own and it returns to your backpack.
+small_lock | Small Lock | 50 | 200 | 202 | 1:1,3 | Protects `w10 tiles`` around it. Right for a first chest or a tiny garden.
+big_lock | Big Lock | 200 | 200 | 204 | 1:1,1 | Protects `w48 tiles`` around it. Enough for a small house.
+huge_lock | Huge Lock | 500 | 200 | 206 | 1:0,4 | Protects `w200 tiles`` around it. Room for a whole farm.
+world_lock | World Lock | 2000 | 200 | 242 | 1:0,7 | The `wentire world`` becomes yours. Traders also use it as money.
+world_lock_10 | 10 World Locks | 20000 | 200 | 242*10 | 18:0,3 | Ten World Locks in one go, at the same price each.
+builders_lock | Builder's Lock | 50000 | 200 | 4994 | 17:0,2 | Protects `w200 tiles`` and can let guests only build, or only break.
+
+[itempack 3] Item Packs | Seeds, clothes and supplies | Packs marked `$random`` are drawn when you buy. Make some room in your backpack first.
+door_sign_pack | Door and Sign Pack | 150 | 200 | 12*10 20*10 | 1:0,3 | `w10 Doors`` to link your worlds and `w10 Signs`` to tell people about them.
+small_seed_pack | Small Seed Pack | 120 | 200 | seed:1-12*4 seed:13-60 | 1:1,4 | `$Random:`` 4 seeds of rarity 1 to 12, and 1 seed of rarity 13 to 60.
+splicing_kit | Basic Splicing Kit | 200 | 200 | seed:2-2*10 11*10 | 2:0,3 | `$Random:`` 10 seeds of rarity 2, plus `w10 Rock Seeds`` to splice them with.
+rare_seed_pack | Rare Seed Pack | 800 | 200 | seed:13-60*5 | 1:1,7 | `$Random:`` 5 seeds of rarity 13 to 60.
+clothes_pack | Clothes Pack | 60 | 200 | wear:1-10*3 | 2:0,0 | `$Random:`` 3 things to wear, rarity 1 to 10.
+rare_clothes_pack | Rare Clothes Pack | 500 | 200 | wear:11-60*3 | 2:0,1 | `$Random:`` 3 things to wear, rarity 11 to 60.
+
+[bigitems 4] Big Items | Rides, pets and tools | Save up for something special.
+door_mover | Door Mover | 5000 | 200 | 1404 | 8:0,6 | Moves the white door of a world you may build in. Needs two empty tiles.
+experience_potion | Experience Potion | 8000 | 200 | 1488 | 9:0,2 | Drink it for `w10,000 XP``. Cannot be traded.
+thermonuclear_blast | Thermonuclear Blast | 15000 | 200 | 1402 | 8:0,5 | Creates a new world with nothing in it but the door and the bedrock.
+muddy_pants | Muddy Pants | 1000 | 200 | 2584 | 12:0,7 | Proof of an honest day of digging.
+stick_horse | Stick Horse | 1500 | 200 | 1012 | 6:0,3 | Needs no hay and never runs away.
+turtle_hat | Turtle Hat | 2500 | 200 | 574 | 3:0,2 | Slow and steady looks good on you.
+cat_eyes | Cat Eyes | 3000 | 200 | 7106 | 23:0,5 | For players who land on their feet.
+tiny_horsie | Tiny Horsie | 4000 | 200 | 592 | 3:0,5 | A very small horse with a very big heart.
+carrot_sword | Carrot Sword | 4000 | 200 | 2908 | 13:0,3 | Crunchy, orange and surprisingly sharp.
+pet_slime | Pet Slime | 5000 | 200 | 3166 | 14:0,4 | It wobbles along wherever you go.
+infernal_shades | Infernal Shades | 5000 | 200 | 12474 | 38:0,7 | Fire coloured lenses.
+tidal_shades | Tidal Shades | 5000 | 200 | 12476 | 38:1,7 | Sea coloured lenses.
+verdant_shades | Verdant Shades | 5000 | 200 | 12478 | 38:2,7 | Leaf coloured lenses.
+puddy_leash | Puddy Leash | 6000 | 200 | 2032 | 11:0,7 | Comes with a kitten on the other end.
+monkey_on_your_back | Monkey On Your Back | 6000 | 200 | 2900 | 13:0,2 | He holds on tight.
+red_bicycle | Red Bicycle | 10000 | 200 | 2974 | 13:0,5 | Two wheels and a fresh coat of paint.
+starboard | StarBoard | 15000 | 200 | 1740 | 11:0,1 | Glide just above the ground.
+riding_raptor | Riding Raptor | 18000 | 200 | 1320 | 7:0,7 | Saddle included, manners not included.
+growley_motorcycle | Growley Motorcycle | 25000 | 200 | 1950 | 11:0,6 | Loud, heavy and hard to ignore.
+little_red_corvette | Little Red Corvette | 25000 | 200 | 766 | 6:0,1 | Small, red and ready to go.
+fire_truck | Fire Truck | 30000 | 200 | 3068 | 14:0,2 | Arrive at every party like it is an emergency.
+unicorn_garland | Unicorn Garland | 30000 | 200 | 1648 | 10:0,4 | Flowers with a unicorn to match.
+crystal_cape | Crystal Cape | 40000 | 200 | 1738 | 11:0,5 | Catches the light with every step.
+dragon_hand | Dragon Hand | 50000 | 200 | 900 | 5:0,1 | Punch with a dragon at your fingertips.
+pleiadian_star_ship | Pleiadian Star Ship | 60000 | 200 | 760 | 4:0,3 | Your own flying saucer, parked at ankle height.
+
+[weather 5] Weather | Change the sky of your world | Place a machine, then punch it to switch the weather on or off.
+weather_night | Weather Machine - Night | 5000 | 200 | 934 | 5:0,6 | Stars and quiet, all day long.
+weather_arid | Weather Machine - Arid | 5000 | 200 | 946 | 5:0,7 | Dry hills under a hot sky.
+weather_rainy_city | Weather Machine - Rainy City | 8000 | 200 | 984 | 6:0,5 | Rain over a city that never sleeps.
+weather_nothingness | Weather Machine - Nothingness | 10000 | 200 | 1490 | 9:0,3 | No sky at all, only black.
+weather_warp_speed | Weather Machine - Warp Speed | 12000 | 200 | 1750 | 11:0,3 | Sends your world racing past the stars.
+
+[token 2] Growtokens | Spend your growtokens | You have `$%t`` growtokens. Earn more by levelling up. Items here cannot be traded.
+meow_ears | Meow Ears | 10t | 1 | 698 | 22:0,0 | Soft ears for a proud cat.
+i_love_dirt_shirt | I love Dirt Shirt | 12t | 1 | 11190 | 37:4,0 | Say it with cotton.
+puppy_leash | Puppy Leash | 15t | 1 | 1742 | 11:0,4 | A small dog who thinks you are great.
+typewriter_hat | Typewriter Hat | 15t | 1 | 12298 | 38:4,7 | Wear your next chapter.
+frosty_hair | Frosty Hair | 20t | 1 | 1444 | 23:0,0 | A cold look that never melts.
+growboy | Growboy | 20t | 1 | 10046 | 32:0,2 | Handheld fun with a green screen.
+focused_eyes | Focused Eyes | 25t | 1 | 1204 | 9:0,4 | Your punches gain a glare of their own.
+evil_space_helmet | Evil Space Helmet | 30t | 1 | 1440 | 21:0,6 | Breathing sounds are up to you.
+seils_magic_orbs | Seil's Magic Orbs | 35t | 1 | 820 | 21:0,7 | Dark orbs that circle behind you.
+golden_pickaxe | Golden Pickaxe | 40t | 1 | 1438 | 9:0,1 | Solid gold, for show.
+pet_llama | Really Dangerous Pet Llama | 45t | 1 | 10050 | 32:0,0 | Do not ask what is in the saddlebags.
+diggers_spade | Digger's Spade | 50t | 1 | 2952 | 13:0,7 | Clears Dirt and Cave Background in `wone punch``.
+anime_action_hair | Anime Action Hair | 60t | 1 | 11154 | 37:4,1 | Always caught in a dramatic wind.
+atomic_shadow_scythe | Atomic Shadow Scythe | 90t | 1 | 1484 | 21:0,5 | Leaves a dark trail behind each punch.
+riding_cloud | Riding Cloud | 150t | 1 | 11168 | 37:3,1 | Your own piece of the sky to stand on.
