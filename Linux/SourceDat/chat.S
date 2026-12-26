@@ -89,7 +89,9 @@ jne 2f
 RAW raw_line, str rbx
 lea rsi, [rbx + 1]
 GO on_command
-2: AT rdi, chat_bubble
+2: mov rdi, rbx
+call ill_talk
+AT rdi, chat_bubble
 AT rsi, chat_console
 mov rdx, rbx
 mov ecx, [r15 + PLAYER_netid]
@@ -137,6 +139,8 @@ END
 FN voice_tape, rbx
 mov rbx, rdi
 test dword ptr [r15 + PLAYER_status], STATUS_TAPED
+jnz 1f
+test dword ptr [r15 + PLAYER_mods], MOD_MUTE
 jz 3f
 1: cmp byte ptr [rbx], 32
 je 2f
@@ -151,49 +155,65 @@ jmp 1b
 3: RET
 END
 
-FN player_named, rbx, rbp, r12, r13
-mov rbx, rsi
-mov rbp, [rip + online]
-xor r12d, r12d
-xor r13d, r13d
-1: bsf rcx, rbp
-jz 5f
-btr rbp, rcx
-imul ecx, ecx, PLAYER_SIZE
-AT rdx, players
-add rdx, rcx
-mov rsi, [rdx + PLAYER_name]
-xor ecx, ecx
-2: movzx eax, byte ptr [rbx + rcx]
-test eax, eax
+FN text_starts
+1: mov al, [rsi]
+test al, al
+jz 2f
+mov cl, [rdi]
+test cl, cl
 jz 3f
-mov r8b, [rsi + rcx]
-inc ecx
-xor r8b, al
-test r8b, 0xDF
-jz 2b
-jmp 1b
-3: cmp byte ptr [rsi + rcx], 0
-je 4f
-cmp ecx, PREFIX_LEAST
+inc rsi
+inc rdi
+xor al, cl
+test al, 0xDF
+jz 1b
+3: stc
+RET
+2: cmp byte ptr [rdi], 0
+RET
+END
+
+FN player_seek, rbx, rbp
+mov rbp, [rip + online]
+mov r8, rsi
+mov r11d, edi
+xor r9d, r9d
+xor r10d, r10d
+1: bsf rcx, rbp
+jz 3f
+btr rbp, rcx
+imul ebx, ecx, PLAYER_SIZE
+AT rax, players
+add rbx, rax
+mov rdi, [rbx + PLAYER_name]
+mov rsi, r8
+call text_starts
+jc 1b
+mov rax, rbx
+je 2f
+sub rsi, r8
+cmp esi, r11d
 jb 1b
-mov r12, rdx
-inc r13d
+mov r9, rbx
+inc r10d
 jmp 1b
-4: mov rax, rdx
-clc
-RET
-5: mov rax, r12
-cmp r13d, 1
-je 6f
-ja 7f
+3: mov rax, r9
+cmp r10d, 1
+2: RET
+END
+
+FN player_named, rbx
+mov rbx, rsi
+mov edi, PREFIX_LEAST
+call player_seek
+je 3f
+ja 1f
 TELL message_offline, str rbx
-stc
-RET
-7: LINE msg_name_unclear, str rbx
+jmp 2f
+1: LINE msg_name_unclear, str rbx
 RAW raw_line, str rax
-stc
-6: RET
+2: stc
+3: RET
 END
 
 FN word_cut

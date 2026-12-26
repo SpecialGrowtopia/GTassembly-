@@ -1,7 +1,5 @@
 #include "core.inc"
-
-.equ ZOOM, 0x461C4000
-.equ SPAWN_LOST, WORLD_TILES / 2 + WORLD_WIDE / 2
+#include "play.inc"
 
 ROOM door_text, 256
 
@@ -13,9 +11,12 @@ ITEM_AT rdx
 cmp byte ptr [rdx + ITEM_kind], IS_MAIN_DOOR
 je 2f
 inc eax
-cmp eax, WORLD_TILES
+cmp eax, [r14 + PLACE_count]
 jb 1b
-mov eax, SPAWN_LOST
+mov eax, [r14 + PLACE_high]
+or eax, 1
+imul eax, [r14 + PLACE_wide]
+shr eax, 1
 2: RET
 END
 
@@ -57,8 +58,7 @@ END
 FN spot_of
 mov eax, edi
 xor edx, edx
-mov ecx, WORLD_WIDE
-div ecx
+div dword ptr [r14 + PLACE_wide]
 shl eax, 5
 shl edx, 5
 movd xmm0, edx
@@ -75,12 +75,20 @@ mov ecx, [r15 + PLAYER_netid]
 SAY me, set_pos, big rcx, big rax
 mov ecx, [r15 + PLAYER_netid]
 SAY me, freeze, big rcx, big 0
-SAY me, zoom, big 0, big ZOOM, big 1000
-RET
+xor edi, edi
+GO view_send
 END
 
 FN door_use, rbx
-mov esi, NOTE_DOOR
+cmp word ptr [r14 + rdi * 8 + PLACE_tiles], 9358
+jne 8f
+GO mine_enter
+8: cmp word ptr [r14 + rdi * 8 + PLACE_tiles], 1910
+jne 9f
+cmp dword ptr [r14 + LIVE_rule], 5
+jne 9f
+GO game_enter
+9: mov esi, NOTE_DOOR
 call note_get
 jc 7f
 movzx ecx, byte ptr [rax + DOORNOTE_target]
@@ -91,6 +99,12 @@ lea rsi, [rax + rdx + DOORNOTE_texts]
 AT rdi, door_text
 rep movsb
 mov [rdi], cl
+GO door_go
+7: mov edi, [r15 + PLAYER_spawn]
+GO place_at
+END
+
+FN door_go, rbx
 AT rbx, door_text
 1: mov al, [rbx]
 test al, al
@@ -98,7 +112,7 @@ jz 2f
 inc rbx
 cmp al, ':'
 jne 1b
-mov [rbx - 1], cl
+mov byte ptr [rbx - 1], 0
 2: cmp byte ptr [rip + door_text], 0
 jne 4f
 mov rsi, rbx
@@ -124,7 +138,8 @@ END
 FN door_shut
 mov ecx, [r15 + PLAYER_netid]
 SAY me, freeze_later, big rcx, big 200, big 0
-SAY me, zoom, big 400, big ZOOM, big 1000
+mov edi, 400
+call view_send
 mov ecx, [r15 + PLAYER_netid]
 SAY me, bubble_later, big 400, big rcx, at world_door_locked, big 1
 RET
@@ -144,7 +159,8 @@ xor word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_ON
 END
 
 FN on_activate, rbx, r12
-imul ebx, [rsi + HEAD_tile_y], WORLD_WIDE
+mov ebx, [rsi + HEAD_tile_y]
+imul ebx, [r14 + PLACE_wide]
 add ebx, [rsi + HEAD_tile_x]
 movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
 ITEM_AT rax
@@ -152,6 +168,7 @@ movzx r12d, byte ptr [rax + ITEM_kind]
 mov edi, ebx
 cmp r12d, IS_MAIN_DOOR
 jne 1f
+xor esi, esi
 call tile_far
 jmp 2f
 1: call tile_reach
@@ -179,8 +196,18 @@ GO on_quit_to_exit
 5: cmp r12d, IS_DOOR
 je 6f
 cmp r12d, IS_PORTAL
+je 6f
+cmp r12d, IS_SUNGATE
 jne 7f
-6: GO door_use
+call lamps_lit
+jc 9f
+mov edi, ebx
+6: cmp word ptr [r14 + rdi * 8 + PLACE_tiles], GATEWAY
+jne 8f
+call story_open
+jnc 9f
+mov edi, ebx
+8: GO door_use
 7: cmp r12d, IS_CHECKPOINT
 jne 9f
 GO spawn_move

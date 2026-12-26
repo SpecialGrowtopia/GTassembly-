@@ -1,4 +1,6 @@
 #include "core.inc"
+#include "feats.inc"
+.equ GROWTOKEN, 1486
 
 .equ MEGAPHONE, 2480
 
@@ -55,7 +57,12 @@ END
 
 FN bag_move, rbx
 mov ebx, edi
-call bag_fits
+cmp edi, [r15 + PLAYER_planting]
+jne 2f
+test esi, esi
+jns 2f
+GO remote_spend
+2: call bag_fits
 jc 1f
 call bag_take
 mov esi, ebx
@@ -69,6 +76,8 @@ mov ebx, edi
 mov ebp, esi
 test esi, esi
 jz 3f
+cmp edi, [r15 + PLAYER_planting]
+je 3f
 cmp edi, GEM_ITEM
 jne 1f
 GO gems_send
@@ -104,7 +113,12 @@ END
 FN bag_give, rbx, rbp
 mov ebx, edi
 mov ebp, esi
-call bag_change
+cmp edi, GROWTOKEN
+jne 2f
+FEAT F_TOKEN, esi
+mov edi, ebx
+mov esi, ebp
+2: call bag_change
 jnc 1f
 call feet
 mov edi, ebx
@@ -235,13 +249,19 @@ lea eax, [rdx + 32]
 lea esi, [rdx - 32]
 test dword ptr [r15 + PLAYER_facing], FACING_LEFT
 cmovnz eax, esi
-cmp eax, WORLD_WIDE * 32
+mov r8d, [r14 + PLACE_wide]
+shl r8d, 5
+cmp eax, r8d
 cmovb edx, eax
 RET
 END
 
 FN on_drop_item, rbx, rbp
-call item_amount
+test dword ptr [r14 + LIVE_jams], JAM_DROPS
+jz 1f
+BUBBLE drops_off
+RET
+1: call item_amount
 jc 9f
 mov ebx, eax
 mov ebp, ecx
@@ -249,6 +269,10 @@ mov edi, eax
 AT rax, item_tradable
 AT rdx, item_cannot_leave
 call item_allowed
+jc 9f
+mov edi, ebx
+mov esi, ebp
+call maw_eat
 jc 9f
 call ahead
 mov edi, ebx
@@ -260,6 +284,10 @@ mov edi, ebx
 mov esi, ebp
 neg esi
 call bag_change
+mov edi, 1
+mov esi, ebx
+mov edx, ebp
+call cam_log
 pop rax
 test eax, eax
 jz 9f
@@ -295,7 +323,7 @@ mov edi, ebx
 call clothes_use
 jnc 9f
 mov edi, ebx
-call lock_swap
+call goods_tap
 jnc 9f
 mov esi, ebx
 call bag_count
@@ -370,6 +398,7 @@ END
 LINK \text
 .endm
 
+
 CONST
 .balign 4
 facts:
@@ -397,11 +426,20 @@ ITEM_NAME rax
 mov ecx, ebx
 ITEM_ABOUT rcx
 SHOW dlg_info, str rax, num rbx, str rcx
+mov edi, ebx
+call hunt_tell
+mov ebp, ebx
 ITEM_AT rbx
 movzx eax, word ptr [rbx + ITEM_rarity]
 cmp eax, RARITY_NONE
 jae 1f
 SHOW dlg_info_rarity, num rax
+mov eax, ebp
+call chi_of
+AT rcx, chi_names
+lea rcx, [rcx + rax * 4]
+FOLLOW rcx
+SHOW dlg_info_chi, str rax
 1: movzx ebp, byte ptr [rbx + ITEM_traits]
 cmp ebp, IS_AREA_FACT
 jne 2f

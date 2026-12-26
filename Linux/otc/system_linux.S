@@ -274,11 +274,45 @@ mov [rbx + 168], rdx
 RET
 1: mov rdi, [rbx + 168]
 call log_crash
+call server_again
 mov edi, ebp
 xor esi, esi
 C signal
 mov edi, ebp
 C raise
+RET
+END
+
+FN server_again, rbx, rbp
+mov rbp, rsp
+call restart_next
+jc 2f
+mov edx, 1
+C setenv
+mov ebx, 1024
+1: dec ebx
+mov edi, ebx
+C close
+cmp ebx, 3
+ja 1b
+sub rsp, 1152
+xor eax, eax
+mov rdi, rsp
+mov ecx, 144
+rep stosq
+mov edi, 2
+mov rsi, rsp
+xor edx, edx
+C sigprocmask
+AT rdi, self_path
+lea rsi, [rsp + 128]
+mov edx, 1000
+C readlink
+lea rdi, [rsp + 128]
+mov [rsp], rdi
+mov rsi, rsp
+C execv
+2: mov rsp, rbp
 RET
 END
 
@@ -325,6 +359,7 @@ END
 
 CONST
 statm: .asciz "/proc/self/statm"
+self_path: .asciz "/proc/self/exe"
 signal_table: .byte 1, 0, 2, 0, 15, 0, 13, 0, 11, 1, 7, 1, 8, 1, 4, 1, 0
 
 ZERO

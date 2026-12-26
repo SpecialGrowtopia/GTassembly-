@@ -1,0 +1,5 @@
+TEXT dlg_board_alone, "add_spacer|small|\nadd_textbox|The pointer shivers, then stops. It wants more people around the board.|left|\nadd_spacer|small|\nend_dialog|board||Close|\n"
+TEXT dlg_board_wear, "add_spacer|small|\nadd_textbox|The pointer glides from letter to letter...|left|\nadd_textbox|\"Wear what I lost and I will come.\"|left|\nadd_smalltext|First letter: `w\001``|left|\nadd_smalltext|People wearing it: `w\002``|left|\nadd_smalltext|Rarity: `w\003``|left|\nadd_smalltext|It grows from: `w\004``|left|\n"
+TEXT dlg_board_move, "add_spacer|small|\nadd_textbox|\"Good. Now do as I feel, all together.\"|left|\nadd_textbox|`5\001``|left|\n"
+TEXT dlg_board_end, "add_spacer|small|\nadd_button|ask|Ask again|noflags|0|0|\nend_dialog|board||Close|\n"
+TEXT dlg_clean, "add_label|small|`wGhost Cleaners``|left|\nadd_textbox|We sweep every ghost out of this world. Price: `w\001 World Locks``.|left|\nadd_button|clean|Send them over|noflags|0|0|\nend_dialog|phone||Hang up|\n"

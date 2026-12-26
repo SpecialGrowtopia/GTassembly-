@@ -2,14 +2,28 @@
 #include "button.inc"
 
 .equ PART_SIZE, 128
-.equ EMPTY_BLAST, 1402
 .equ GATE_BITS, TILE_PUBLIC | TILE_CLOSED
 .equ PERSON_PREFIX, 10
 .equ AREA_OPTIONS, LOCK_SKIP_EMPTY | LOCK_ONLY_EMPTY | LOCK_BUILDING_ONLY | LOCK_RESTRICTED
 
+.equ PAGE_BY_ITEM, 0x8000
+
+.macro PAGE kind, handler, free=0
+.short \kind, \free
+LINK \handler
+.endm
+
+.macro PAGE_ITEM item, handler, free=0
+PAGE PAGE_BY_ITEM + \item, \handler, \free
+.endm
+
 CONST
 person_key: .ascii "LockAdmin#"
 reapply: .asciz "Reapply"
+.balign 4
+wrenches:
+#include "tables/wrenches.inc"
+wrenches_end:
 
 ROOM note_parts, PART_SIZE*3
 
@@ -17,8 +31,7 @@ FN tile_page
 call page_begin
 mov eax, ebx
 xor edx, edx
-mov ecx, WORLD_WIDE
-div ecx
+div dword ptr [r14 + PLACE_wide]
 movzx ecx, word ptr [r14 + rbx * 8 + PLACE_tiles]
 mov r8, rcx
 ITEM_NAME r8
@@ -26,41 +39,66 @@ SHOW dlg_tile, str r8, num rcx, num rdx, num rax
 RET
 END
 
+FN page_row
+movzx edx, word ptr [r14 + rbx * 8 + PLACE_tiles]
+lea ecx, [rdx + PAGE_BY_ITEM]
+ITEM_AT rdx
+movzx edx, byte ptr [rdx + ITEM_kind]
+AT rsi, wrenches
+AT r8, wrenches_end
+1: movzx eax, word ptr [rsi]
+cmp eax, edx
+je 2f
+cmp eax, ecx
+je 2f
+add rsi, 8
+cmp rsi, r8
+jb 1b
+stc
+2: RET
+END
+
 FN tile_wrench, rbx, rbp
 mov ebx, edi
 movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
 ITEM_AT rax
-movzx ebp, byte ptr [rax + ITEM_kind]
-cmp ebp, IS_LOCK
+cmp byte ptr [rax + ITEM_kind], IS_LOCK
 jne 1f
 GO lock_wrench
-1: xor esi, esi
+1: call page_row
+sbb rbp, rbp
+not rbp
+and rbp, rsi
+jz 2f
+cmp byte ptr [rbp + 2], 0
+jne 3f
+2: mov edi, ebx
+xor esi, esi
 call tile_can
-jnc 2f
+jnc 4f
 SOUND sound_refused
 9: RET
-2: AT rax, door_page
-cmp ebp, IS_DOOR
-je 3f
-cmp ebp, IS_PORTAL
-je 3f
-AT rax, sign_page
-cmp ebp, IS_SIGN
-je 3f
-AT rax, gate_page
-cmp ebp, IS_GATE
-je 3f
-AT rax, vending_page
-cmp ebp, IS_VENDING
-jne 9b
-3: push rax
+4: test rbp, rbp
+jz 9b
+3: cmp byte ptr [rbp + 2], 2
+je 5f
 call tile_page
-pop rax
+add rbp, 4
+FOLLOW rbp
 call rax
 GO page_send
+5: add rbp, 4
+FOLLOW rbp
+GO rax
 END
 
 FN door_page
+call door_parts
+SHOW dlg_door, at note_parts, at note_parts+PART_SIZE, at note_parts+PART_SIZE*2, num rax
+RET
+END
+
+FN door_parts
 mov edi, ebx
 mov esi, NOTE_DOOR
 call note_get
@@ -88,7 +126,6 @@ jb 1b
 xor eax, eax
 test word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_CLOSED
 setz al
-SHOW dlg_door, at note_parts, at note_parts+PART_SIZE, at note_parts+PART_SIZE*2, num rax
 RET
 END
 
@@ -115,11 +152,6 @@ xor eax, eax
 test word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_PUBLIC
 setnz al
 SHOW dlg_gateway, num rax
-RET
-END
-
-FN vending_page
-SHOW dlg_vending
 RET
 END
 
@@ -217,16 +249,7 @@ mov r12, rdi
 RET
 END
 
-FN on_door_edit, rbx, r12, r13
-mov ebx, edi
-xor esi, esi
-call tile_can
-jc 9f
-AT r13, note_parts
-lea r12, [r13 + 3]
-KEYTEXT door_name, 100
-call part_add
-KEYTEXT door_target, WORLD_NAME
+FN world_caps
 mov rsi, rax
 1: mov dl, [rsi]
 test dl, dl
@@ -239,7 +262,21 @@ jae 2f
 xor byte ptr [rsi], 32
 2: inc rsi
 jmp 1b
-3: call part_add
+3: RET
+END
+
+FN on_door_edit, rbx, r12, r13
+mov ebx, edi
+xor esi, esi
+call tile_can
+jc 9f
+AT r13, note_parts
+lea r12, [r13 + 3]
+KEYTEXT door_name, 100
+call part_add
+KEYTEXT door_target, WORLD_NAME
+call world_caps
+call part_add
 KEYTEXT door_id, DOOR_ID
 call part_add
 xor r13d, r13d
@@ -287,6 +324,14 @@ END
 
 FN on_gateway_edit, rbx, r13
 mov ebx, edi
+call page_row
+jc 9f
+add rsi, 4
+FOLLOW rsi
+AT rcx, gate_page
+cmp rax, rcx
+jne 9f
+mov edi, ebx
 xor esi, esi
 call tile_can
 jc 9f
@@ -298,13 +343,6 @@ or [r14 + rbx * 8 + PLACE_tiles + TILE_flags], r13w
 mov edi, ebx
 GO tile_saved
 9: RET
-END
-
-FN on_vending
-KEY button
-jc 1f
-GO system_later
-1: RET
 END
 
 FN on_lock_leave
@@ -390,11 +428,15 @@ jc 8f
 mov rsi, rax
 AT rdi, reapply
 call text_same
-jne 8f
+jne 9f
 cmp [r12 + WORLDHEAD_lock_tile], bx
 je 8f
 mov edi, ebx
 call lock_renew
+jmp 8f
+9: cmp byte ptr [rsi], 'w'
+jne 8f
+call key_give
 8: mov edi, ebx
 call tile_send
 GO keep_now
@@ -428,8 +470,8 @@ END
 
 FN blast_open, rbx
 mov ebx, edi
-cmp edi, EMPTY_BLAST
-je 1f
+call blast_row
+jnc 1f
 GO system_later
 1: call page_begin
 mov eax, ebx

@@ -4,6 +4,7 @@ TEXT dlg_offer, "set_default_color|`o\nadd_label_with_icon|big|`wOffer \001``|le
 
 TEXT dlg_info, "set_default_color|`o\nadd_label_with_ele_icon|big|`w\001``|left|\002|0|\nadd_spacer|small|\nadd_textbox|\003|left|\nembed_data|itemID|\002\n"
 TEXT dlg_info_rarity, "add_textbox|Rarity: `w\001``|left|\n"
+TEXT dlg_info_chi, "add_textbox|Chi: `w\001``|left|\n"
 TEXT dlg_info_lock, "add_smalltext|It guards the tiles around it. Only the owner and trusted players can change them.|left|\n"
 TEXT dlg_info_flip, "add_smalltext|It faces the way you face when you place it.|left|\n"
 TEXT dlg_info_wrench, "add_smalltext|Use a Wrench on it to change its settings.|left|\n"

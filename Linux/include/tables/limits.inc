@@ -1,0 +1,20 @@
+TABLE limits, 2
+.short 2072, ONE_ONLY | NEEDS_OWNER
+.short 13404, TEN_ONLY
+.short 3694, ONE_ONLY
+.short 3832, ONE_ONLY
+.short 5958, ONE_ONLY
+.short 3798, NEEDS_OWNER
+.short 5638, NEEDS_OWNER
+.short 6946, NEEDS_OWNER
+.short 6948, NEEDS_OWNER
+.short 11138, NEEDS_OWNER
+ENDTABLE
+
+TABLE dries, 2
+.short 338, 0
+.short 1368, 0
+.short 1634, 0
+.short 1772, 0
+.short 12152, 0
+ENDTABLE

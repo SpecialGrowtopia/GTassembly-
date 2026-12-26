@@ -5,12 +5,14 @@ ACTION enter_game, on_enter_game, ON_MENU, login, 1024, 2
 ACTION quit, player_quit, ON_ANY, free, 1024, 2
 ACTION refresh_item_data, items_send, ON_IN, item_file, 1024, 2
 ACTION dialog_return, on_dialog, ON_IN, dialog, 8192, 2
+ACTION ui_ready, on_panel_ready, ON_IN, general, 1024, 2
+ACTION ui_closed, on_panel_closed, ON_WORLD, general, 1024, 2
 
 ACTION join_request, on_join_request, ON_IN, free, 1024, 2
 ACTION validate_world, on_validate_world, ON_IN, general, 1024, 2
 ACTION quit_to_exit, on_quit_to_exit, ON_WORLD, general, 1024, 2
-ACTION respawn, on_respawn, ON_WORLD, general, 1024, 2
-ACTION respawn_spike, on_respawn_spike, ON_WORLD, general, 1024, 2
+ACTION respawn, on_fell, ON_WORLD, general, 1024, 2
+ACTION respawn_spike, on_fell_spike, ON_WORLD, general, 1024, 2
 ACTION setSkin, on_set_skin, ON_WORLD, general, 1024, 2
 
 ACTION input, on_chat, ON_WORLD, chat, 1024, 2
@@ -43,7 +45,7 @@ ACTION show_mailbox_ui, system_later, ON_IN, general, 1024, 2
 ACTION show_auction_ui, system_later, ON_IN, general, 1024, 2
 ACTION show_bingo_ui, system_later, ON_IN, general, 1024, 2
 ACTION winterrallymenu, system_later, ON_IN, general, 1024, 2
-ACTION leaderboardBtnClicked, system_later, ON_IN, general, 1024, 2
+ACTION leaderboardBtnClicked, on_top, ON_IN, general, 1024, 2
 ACTION euphoriaBtnClicked, system_later, ON_IN, general, 1024, 2
 ACTION openLnySparksPopup, system_later, ON_IN, general, 1024, 2
 ACTION ShowValentinesQuestDialog, system_later, ON_IN, general, 1024, 2

@@ -1,0 +1,12 @@
+HIT 758, wheel_spin
+HIT 456, dice_hit
+HIT 1300, hand_hit
+HIT 974, lamp_hit
+HIT 948, board_hit
+HIT 9368, boom_hit
+HIT 3768, crank_hit
+HIT 656, mail_hit
+HIT 1006, mail_hit
+HIT 7864, clock_hit
+HIT 11058, warm_hit
+HIT 13404, laser_hit

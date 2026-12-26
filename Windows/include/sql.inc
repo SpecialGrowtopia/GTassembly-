@@ -10,7 +10,7 @@ F type, 5
 F unsigned, 15
 ENDS
 
-.equ SQL_COLUMNS, 12
+.equ SQL_COLUMNS, 16
 .equ SQL_INTEGER, 8
 .equ SQL_BLOB, 252
 

@@ -10,6 +10,7 @@ CONST
 halloween_button: .asciz "HalloweenButton"
 
 FN on_enter_game, rbx
+call buzz_arrive
 mov rbx, [r15 + PLAYER_name]
 call friends_arrive
 TELL login_welcome, at server_name, str rbx, num rax
@@ -30,6 +31,7 @@ jne 2f
 TELL holiday_halloween_button
 SAY me, event_button, at halloween_button, big 1
 2: call bag_send
+call guild_load
 call favorites_send
 call gems_send
 SAY me, vouchers, big 0
@@ -43,8 +45,12 @@ add rsp, 16
 SAY me, today, big rcx, big rax, big 0, big 0
 SAY me, pricing
 call menu_send
+call crash_find
+mov rbx, rax
+test rax, rax
+jnz 4f
 call news_show
-mov eax, 0x16
+4: mov eax, 0x16
 call out_begin
 call post_me
 call client_of
@@ -52,7 +58,11 @@ mov rax, [rax + CLIENT_flags_menu]
 cmp byte ptr [rax], 0
 je 3f
 SAY me, features, str rax
-3: RET
+3: test rbx, rbx
+jz 5f
+mov rdi, rbx
+GO logs_go
+5: RET
 END
 
 FN menu_send, rbx, rbp, r13
@@ -118,7 +128,9 @@ call place_key
 call shelf_find
 mov ecx, 0
 jc 1f
-popcnt rcx, [rax + KEEP_present]
+mov rdi, [rax + KEEP_present]
+call open_count
+mov ecx, eax
 1: SHOW menu_world, str rbx, num rcx, big rbp
 RET
 END

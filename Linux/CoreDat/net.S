@@ -304,6 +304,13 @@ AT rsi, players
 add rax, rsi
 cmp [rax + PLAYER_netid], edi
 jne 1b
+push rax
+push r15
+mov rdi, r15
+mov r15, rax
+call seen_by
+pop r15
+pop rax
 9: RET
 END
 
@@ -358,7 +365,7 @@ SAY me, privacy, big 18, big 1, big 0, big 1
 call client_of
 mov rbx, rax
 mov rsi, [rbx + CLIENT_features]
-LINE , big [rbx+CLIENT_protocol], num [rip+holiday], str [rip+holiday_theme], str [rbx+CLIENT_buttons]
+LINE , big [rbx+CLIENT_protocol], num [rip+holiday_client], str [rip+holiday_theme], str [rbx+CLIENT_buttons]
 mov rsi, [rbx + CLIENT_accept]
 CALL_WITH say_me, , big [rip+items_hash], str [rbx+CLIENT_cache_host], str [rbx+CLIENT_cache_path], str [rbx+CLIENT_blocked], str rax
 RET
@@ -393,8 +400,10 @@ jz 9f
 btr rbx, rcx
 call player_at
 test dword ptr [r15 + PLAYER_state], ON_IN
-jnz 1b
-mov rax, [rip + now_ms]
+jz 2f
+call alive_check
+jmp 1b
+2: mov rax, [rip + now_ms]
 sub rax, [r15 + PLAYER_since]
 cmp rax, LOGIN_WAIT
 jb 1b

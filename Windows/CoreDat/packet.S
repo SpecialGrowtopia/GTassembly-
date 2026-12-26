@@ -93,6 +93,74 @@ btr rsi, rcx
 GO post
 END
 
+FN seen_by
+xor eax, eax
+test dword ptr [r15 + PLAYER_status], STATUS_HIDDEN
+jz 1f
+cmp rdi, r15
+je 1f
+mov rax, [rdi + PLAYER_account]
+mov al, [rax + ACCOUNT_role]
+mov rcx, [r15 + PLAYER_account]
+cmp [rcx + ACCOUNT_role], al
+cmc
+1: RET
+END
+
+FN witnesses, rdi, rbx, rbp
+xor eax, eax
+test r14, r14
+jz 3f
+mov rax, [r14 + LIVE_present]
+test dword ptr [r15 + PLAYER_status], STATUS_HIDDEN
+jz 3f
+mov rbx, rax
+mov rbp, rax
+1: bsf rcx, rbx
+jz 2f
+btr rbx, rcx
+imul edi, ecx, PLAYER_SIZE
+AT rax, players
+add rdi, rax
+push rcx
+call seen_by
+pop rcx
+jnc 1b
+btr rbp, rcx
+jmp 1b
+2: mov rax, rbp
+3: RET
+END
+
+FN open_count
+xor eax, eax
+AT rdx, players
+1: bsf rcx, rdi
+jz 2f
+btr rdi, rcx
+imul ecx, ecx, PLAYER_SIZE
+test dword ptr [rdx + rcx + PLAYER_status], STATUS_HIDDEN
+setz cl
+movzx ecx, cl
+add eax, ecx
+jmp 1b
+2: RET
+END
+
+FN post_seen
+call witnesses
+mov rsi, rax
+GO post
+END
+
+FN post_peers
+call witnesses
+mov rsi, rax
+mov ecx, [r15 + PLAYER_index]
+btr rsi, rcx
+GO post
+END
+
 FN post_all
 mov rsi, [rip + online]
 GO post
@@ -202,6 +270,8 @@ SAYS to, post_to
 SAYS me, post_me
 SAYS world, post_world
 SAYS others, post_others
+SAYS seen, post_seen
+SAYS peers, post_peers
 SAYS all, post_all
 SAYS set, post
 

@@ -1,0 +1,12 @@
+ORGAN piano, 26
+ORGAN bass, 26
+ORGAN drum, 7
+ORGAN sax, 26
+ORGAN flute, 26
+ORGAN festive, 14
+ORGAN spanish_guitar, 26
+ORGAN violin, 26
+ORGAN lyre, 26
+ORGAN electric_guitar, 26
+ORGAN mexican_trumpet, 26
+ORGAN spooky, 14

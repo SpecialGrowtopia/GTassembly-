@@ -775,6 +775,8 @@ jnz 9b
 call rows_plan
 jc 12f
 call bag_take
+mov rsi, [r12 + GOOD_name]
+call buzz_sale
 AT rsi, store_rows
 mov edx, [rip + row_count]
 call changes_tell

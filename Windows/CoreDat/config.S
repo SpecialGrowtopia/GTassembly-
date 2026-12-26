@@ -36,7 +36,7 @@ CONST
 hint_number: .asciz "Use a number from \001 to \002."
 hint_text: .asciz "Use \001 to \002 characters."
 hint_name: .asciz "Use \001 to \002 letters, digits or _."
-hint_rank: .asciz "Use everyone, staff, developer or off."
+hint_rank: .asciz "Use everyone, vip, super_vip, staff, daily_staff, high_mod, high_staff, developer or off."
 hint_level: .asciz "Use debug, info, warn or error."
 hint_types: .asciz "Use numbers from \001 to \002 with commas."
 hint_client: .asciz "Use a version like 5.62."
@@ -50,7 +50,7 @@ client_rows:
 ROWS CLIENT
 #include "tables/clients.inc"
 .byte 0
-ranks: .asciz "everyone", "staff", "developer", "off", ""
+ranks: .asciz "everyone", "vip", "super_vip", "staff", "daily_staff", "high_mod", "high_staff", "developer", "off", ""
 levels: .asciz "debug", "info", "warn", "error", ""
 setting_file: .asciz "settings.txt"
 client_file: .asciz "Graphic-Cache/clients.txt"

@@ -6,6 +6,4 @@ TEXT dlg_sign, "add_popup_name|SignEdit|\nadd_textbox|What should people read he
 
 TEXT dlg_gateway, "add_checkbox|checkbox_public|Everyone may walk through|\001|\nend_dialog|gateway_edit|Cancel|Save|\n"
 
-TEXT dlg_vending, "add_textbox|This machine has nothing for sale. Selling through machines is not possible yet.|left|\nend_dialog|vending||Close|\n"
-
 TEXT dlg_blast, "set_default_color|`o\nadd_label_with_icon|big|`w\001``|left|\002|\nadd_textbox|Name the world you want to make. Only letters and numbers fit, 24 at most, and nobody may have used the name before.|left|\nadd_text_input|name|World name||24|\nembed_data|id|\002\nend_dialog|create_blast|Cancel|Make it|\n"

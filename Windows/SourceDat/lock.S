@@ -43,7 +43,7 @@ inc eax
 cmp eax, AREA_MOST
 je 3f
 2: inc ecx
-cmp ecx, WORLD_TILES
+cmp ecx, [r14 + PLACE_count]
 jb 1b
 3: RET
 END
@@ -77,8 +77,7 @@ cmp al, IS_LOCK
 je 9f
 2: mov eax, ecx
 xor edx, edx
-mov esi, WORLD_WIDE
-div esi
+div dword ptr [r14 + PLACE_wide]
 mov r8d, edx
 sub r8d, [rip + area_x]
 mov r9d, r8d
@@ -117,8 +116,7 @@ call lock_size
 push rax
 mov eax, ebx
 xor edx, edx
-mov ecx, WORLD_WIDE
-div ecx
+div dword ptr [r14 + PLACE_wide]
 mov [rip + area_x], edx
 mov [rip + area_y], eax
 xor ebp, ebp
@@ -153,7 +151,7 @@ dec ebp
 mov eax, [rdi + rbp * 4]
 mov [rdi + r9 * 4 - 4], eax
 movzx esi, r8b
-imul esi, esi, WORLD_WIDE
+imul esi, [r14 + PLACE_wide]
 shr r8d, 8
 movzx eax, r8b
 add esi, eax
@@ -285,6 +283,8 @@ mov edi, r12d
 ITEM_NAME rdi
 lea rsi, [r14 + PLACE_name]
 HERALD lock_world_placed, str [r15+PLAYER_name], str rsi, str rdi
+mov edi, r12d
+call buzz_lock
 7: SOUND sound_used
 mov edi, ebx
 call tile_send

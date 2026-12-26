@@ -13,11 +13,12 @@ COMMAND punch, on_punch, general, help_punch, , allow_punch
 COMMAND weather, on_weather, general, help_weather, , allow_weather
 COMMAND news, on_news, general, help_news
 COMMAND ghost, on_ghost, general, help_ghost, , allow_ghost
-COMMAND find, on_find, general, help_find, ROLE_DEVELOPER
+COMMAND find, on_find, general, help_find, ITEMS
 
 HELP help_gestures
 HELP help_gestures_more
 GESTURE wave
+GESTURE cheer
 GESTURE dance
 GESTURE love
 GESTURE sleep
@@ -41,3 +42,13 @@ GESTURE shrug, gesture_idk
 GESTURE foldarms, gesture_fold
 GESTURE fa, gesture_fold
 GESTURE stubborn, gesture_fold
+
+COMMAND leaderboard, on_top, general, help_leaderboard
+COMMAND top, on_top, general
+
+COMMAND modmenu, on_modmenu, general, help_modmenu, MENU
+COMMAND invisible, on_invisible, general, help_invisible, HIDE
+COMMAND invis, on_invisible, general, 0, HIDE
+COMMAND g, on_guild_say, general, help_g
+COMMAND pass, on_pass, general, help_pass
+COMMAND dungeon, on_dungeon_word, general, help_dungeon

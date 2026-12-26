@@ -175,7 +175,7 @@ xor eax, eax
 mov [r9 + rcx * 4], eax
 add eax, edx
 inc ecx
-cmp ecx, WORLD_TILES
+cmp ecx, [r14 + PLACE_count]
 jb 3b
 mov r10, [r14 + PLACE_notes + BUF_data]
 mov rsi, rbx
@@ -189,7 +189,7 @@ add rdi, r10
 rep movsb
 jmp 4b
 5: mov rdi, r9
-mov ecx, WORLD_TILES
+mov ecx, [r14 + PLACE_count]
 xor eax, eax
 rep stosd
 RET

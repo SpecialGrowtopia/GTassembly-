@@ -3,15 +3,22 @@
 
 .equ ROCK, 10
 .equ HEARTSTONE, 392
-.equ FUEL_BOX, 3090
-.equ FUEL_BOX_LIT, 3128
 .equ BRUSH, 3494
 .equ TAPE_SECONDS, 600
 .equ POTION_XP, 10000
+.equ CRACKER, 5402
+.equ CROWNS, 5406
+.equ TURNOVER, 4768
 
 .macro USE item, handler
 .long \item
 LINK \handler
+.endm
+
+.macro USES handler, ids:vararg
+.irp id, \ids
+USE \id, \handler
+.endr
 .endm
 
 .macro PAINT item, flags, color
@@ -26,22 +33,50 @@ uses:
 uses_end:
 paints:
 #include "tables/paints.inc"
+.balign 2
+candy_needs: .short 5216, 5218, 5220, 5214, 5232, 5222, 5238, 5240, 5244, 5246, 5236, 5224, 0
 firework_colors: .byte 0xb3, 0xbe, 0x7c
 
-FN tile_use
-AT rcx, uses
-1: cmp [rcx], r12d
+FN link_find
+mov rax, rsi
+1: cmp [rax], edi
 je 2f
-add rcx, 8
-AT rax, uses_end
-cmp rcx, rax
+add rax, 8
+cmp rax, rdx
 jb 1b
+stc
+2: RET
+END
+
+FN use_find
+AT rsi, uses
+AT rdx, uses_end
+GO link_find
+END
+
+FN tile_use
+cmp dword ptr [r14 + LIVE_rule], 8
+jne 6f
+BUBBLE dg_no_items
+RET
+6: call dry_check
+jc 4f
+test dword ptr [r14 + LIVE_jams], JAM_PINE
+jz 5f
+BUBBLE pine_off
+RET
+5: mov edi, r12d
+call use_find
+jnc 2f
+mov edi, r12d
+call goods_use
+jnc 4f
 mov edi, r12d
 call blast_named
 jc 3f
 GO blast_open
 3: GO system_later
-2: add rcx, 4
+2: lea rcx, [rax + 4]
 FOLLOW rcx
 call rax
 jc 4f
@@ -50,8 +85,13 @@ or esi, -1
 call bag_change
 mov edi, ebx
 call tile_send
+call fest_used
+mov edi, TURNOVER
+call buff_has
 mov edi, 1
-GO xp_give
+jc 5f
+mov edi, 3
+5: GO xp_give
 4: RET
 END
 
@@ -107,20 +147,12 @@ clc
 END
 
 FN use_lighter
-cmp dword ptr [rbp], 0
-je 2f
-test word ptr [rbp + TILE_flags], TILE_WET | TILE_FIRE
-jnz 2f
 call tile_mine
 jc 1f
-or word ptr [rbp + TILE_flags], TILE_FIRE
-cmp word ptr [rbp], FUEL_BOX
-jne 3f
-mov word ptr [rbp], FUEL_BOX_LIT
-3: HERALD tile_fire_started, str [r15+PLAYER_name]
-mov edi, 0x96
-GO spark
-2: stc
+call fire_set
+jc 1f
+HERALD tile_fire_started, str [r15+PLAYER_name]
+clc
 1: RET
 END
 
@@ -142,7 +174,7 @@ mov rcx, r12
 ITEM_NAME rcx
 LINE tile_ate_item, str [r15+PLAYER_name], str rcx
 mov ecx, [r15 + PLAYER_netid]
-SAY world, bubble, big rcx, str rax, big 0
+SAY seen, bubble, big rcx, str rax, big 0
 clc
 RET
 END
@@ -219,6 +251,88 @@ stc
 RET
 END
 
+FN other_at, rbx, rbp, r12
+mov ebx, edi
+mov rbp, r15
+xor r12d, r12d
+EACH qword ptr [r14 + LIVE_present]
+cmp r15, rbp
+je 1f
+mov rdi, rbp
+call seen_by
+jc 1f
+call stand_tile
+cmp eax, ebx
+cmove r12, r15
+1: ENDEACH
+mov rax, r12
+cmp r12, 1
+RET
+END
+
+FN use_gift
+mov edi, ebx
+call other_at
+jc 1f
+push r15
+mov r15, rax
+mov edi, r12d
+mov esi, 1
+call bag_give
+pop r15
+clc
+RET
+1: mov edi, r12d
+call box_open
+stc
+RET
+END
+
+FN use_cracker, r13
+mov edi, ebx
+call other_at
+jc 1f
+mov r13, rax
+mov edi, r12d
+call box_open
+jc 2f
+mov edi, 2
+call dice
+lea edi, [rax * 2 + CROWNS]
+cmp r12d, CRACKER
+je 3f
+add edi, 4
+3: push r15
+mov r15, r13
+mov esi, 1
+call bag_give
+pop r15
+stc
+RET
+1: BUBBLE use_on_other
+2: stc
+RET
+END
+
+FN use_candy
+AT rsi, candy_needs
+1: lodsw
+test eax, eax
+jz 2f
+push rsi
+movzx esi, ax
+call bag_count
+pop rsi
+jnc 1b
+BUBBLE goods_short
+stc
+RET
+2: mov edi, r12d
+call swap_open
+stc
+RET
+END
+
 FN use_tape, r12, r13
 call world_trust
 jc 3f
@@ -255,16 +369,19 @@ stc
 END
 
 FN use_mover, r12, r13
-cmp ebx, WORLD_TILES - WORLD_WIDE
+mov eax, [r14 + PLACE_wide]
+lea rcx, [rbx + rax]
+cmp ecx, [r14 + PLACE_count]
 jae 8f
-mov ax, [rbp]
-or ax, [rbp + WORLD_WIDE * 8]
+mov cx, [rbp]
+or cx, [rbp + rax * 8]
 jnz 8f
 call world_trust
 jc 7f
 call tile_mine
 jc 9f
-lea edi, [rbx + WORLD_WIDE]
+mov edi, [r14 + PLACE_wide]
+add edi, ebx
 xor esi, esi
 call tile_check
 jc 9f
@@ -275,36 +392,19 @@ xor ecx, ecx
 mov ax, [r13]
 mov [r13], cx
 mov [rbp], ax
-cmp r12d, WORLD_TILES - WORLD_WIDE
+mov eax, [r14 + PLACE_wide]
+lea edx, [r12 + rax]
+cmp edx, [r14 + PLACE_count]
 jae 1f
-cmp word ptr [r13 + WORLD_WIDE * 8], BEDROCK
+cmp word ptr [r13 + rax * 8], BEDROCK
 jne 1f
-mov [r13 + WORLD_WIDE * 8], cx
-1: mov word ptr [rbp + WORLD_WIDE * 8], BEDROCK
+mov [r13 + rax * 8], cx
+1: mov word ptr [rbp + rax * 8], BEDROCK
 TOUCH r14
 mov edi, r12d
-mov esi, NOTE_DOOR
-call note_get
-jc 2f
-movzx r13d, word ptr [rax + NOTE_size]
-sub rsp, 1024
-mov rsi, rax
-mov rdi, rsp
-mov ecx, r13d
-rep movsb
-mov rdi, rax
-call note_cut
-mov edi, ebx
-mov esi, NOTE_DOOR
-lea edx, [r13 - NOTE_SIZE]
-call note_add
-jc 3f
-mov rdi, rax
-lea rsi, [rsp + NOTE_SIZE]
-lea ecx, [r13 - NOTE_SIZE]
-rep movsb
-3: add rsp, 1024
-2: EACH qword ptr [r14 + LIVE_present]
+mov esi, ebx
+call notes_move
+EACH qword ptr [r14 + LIVE_present]
 mov rdi, r14
 call world_enter
 ENDEACH

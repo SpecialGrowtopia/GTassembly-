@@ -90,7 +90,10 @@ LOG error
 9: AT rdi, log_worker
 mov esi, LOG_CLOSE_WAIT
 call worker_stop
-xor edi, edi
+cmp dword ptr [rip + faults], FAULTS_MOST
+jb 1f
+call server_again
+1: xor edi, edi
 test ebp, ebp
 setnz dil
 C _exit
@@ -196,7 +199,8 @@ mov r15, [rsp + 8]
 mov r14, [rsp + 16]
 test r15, r15
 jz 1f
-call player_drop
+AT rax, crash_rescue
+call guarded
 1: stc
 jmp fault_leave
 END
@@ -219,6 +223,7 @@ and dword ptr [rip + faults], 0
 3: inc dword ptr [rip + faults]
 cmp dword ptr [rip + faults], FAULTS_MOST
 ja 2f
+mov [rip + fault_at], edi
 jb 4f
 LOG error, fault_many
 or dword ptr [rip + stopping], 1

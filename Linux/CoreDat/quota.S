@@ -20,9 +20,10 @@ ROOM shares, QUOTA_ROWS*SHARE_SIZE, 8
 
 FN quota_take, rbx
 mov ebx, edi
+mov edi, CAN_STAFF
+call can
+jnc 9f
 mov rax, [r15 + PLAYER_account]
-cmp byte ptr [rax + ACCOUNT_role], ROLE_PLAYER
-jne 9f
 mov edi, [rax + ACCOUNT_id]
 mov r9, [rip + now_ms]
 AT rsi, shares

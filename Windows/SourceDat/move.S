@@ -80,9 +80,27 @@ jmp 3f
 bts qword ptr [rip + moves_late], rcx
 jmp 4f
 3: call move_say
-4: test ebp, PLAYER_BIT_LAVA
+4: cmp dword ptr [r15 + PLAYER_race], 0
+je 7f
+call race_touch
+7: cmp dword ptr [r14 + LIVE_rule], 0
+je 7f
+call rule_tread
+7: test dword ptr [r14 + LIVE_jams], JAM_STEP
+jz 8f
+call tread
+8: test dword ptr [r15 + PLAYER_mods], MOD_REAP
+jz 6f
+call reap
+6: test ebp, PLAYER_BIT_LAVA
 jz 5f
-sub dword ptr [r15 + PLAYER_health], LAVA_HURT
+mov eax, [r15 + PLAYER_mods]
+test eax, MOD_SAFE
+jnz 5f
+bt eax, 9
+sbb eax, eax
+add eax, LAVA_HURT
+sub [r15 + PLAYER_health], eax
 jg 5f
 GO on_respawn
 5: RET
@@ -97,7 +115,7 @@ lea rsi, [r15 + PLAYER_step]
 AT rdi, out
 mov ecx, 15
 rep movsd
-GO post_world
+GO post_seen
 END
 
 FN moves_flush
@@ -121,8 +139,8 @@ END
 FN move_fair, rbp, r12, r13
 cmp dword ptr [rip + settings + SET_movement_guard], 0
 je 8f
-call is_staff
-jne 8f
+call is_far
+jnc 8f
 test dword ptr [r15 + PLAYER_status], STATUS_GHOST
 jnz 8f
 movq xmm0, [rbx + HEAD_x]
@@ -190,25 +208,48 @@ SAY me, set_pos, big rcx, big [r15+PLAYER_place_x]
 END
 
 FN on_icon
-mov eax, [rsi + HEAD_tile_x]
-cmp eax, 2
+mov edi, [rsi + HEAD_tile_x]
+cmp edi, ICON_AWAY
 ja 1f
-cmp eax, [r15 + PLAYER_icon]
+test dword ptr [r15 + PLAYER_panel], PANEL_OPEN
+jnz 1f
+call icon_fill
+jc 1f
+GO post_peers
+1: RET
+END
+
+FN icon_show
+call icon_fill
+jc 1f
+GO post_seen
+1: RET
+END
+
+FN icon_fill
+cmp edi, [r15 + PLAYER_icon]
 je 1f
-mov [r15 + PLAYER_icon], eax
-push rax
+mov [r15 + PLAYER_icon], edi
 mov eax, 0x12
 call out_begin
-pop rax
+mov eax, [r15 + PLAYER_icon]
 mov [rdi + HEAD_tile_x], eax
 mov ecx, [r15 + PLAYER_netid]
 mov [rdi + HEAD_netid], ecx
-GO post_others
-1: RET
+clc
+RET
+1: stc
+RET
 END
 
 FN on_respawn
 call trade_stop
+call play_died
+call squad_died
+GO die_show
+END
+
+FN die_show
 mov dword ptr [r15 + PLAYER_health], HEALTH_MOST
 mov ecx, [r15 + PLAYER_netid]
 SAY me, freeze, big rcx, big 2
@@ -225,7 +266,13 @@ END
 
 FN spawn_back, rbx
 mov ebx, esi
+cmp dword ptr [r15 + PLAYER_trek_load], 0
+je 1f
+call egg_drop
+1: call game_lost
 mov edi, [r15 + PLAYER_spawn]
+call spawn_tile
+mov edi, eax
 call spot_of
 mov ecx, [r15 + PLAYER_netid]
 SAY me, set_pos_later, big rcx, big 2000, big rax

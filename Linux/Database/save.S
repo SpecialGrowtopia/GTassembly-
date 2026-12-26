@@ -50,8 +50,8 @@ END
 
 FN keep_settled
 cmp byte ptr [rdi + KEEP_changed], 1
-cmc
-jc 1f
+stc
+je 1f
 mov rax, [rip + keep_saved]
 cmp rax, [rdi + KEEP_batch]
 1: RET

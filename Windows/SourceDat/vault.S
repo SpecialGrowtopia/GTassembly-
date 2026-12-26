@@ -3,47 +3,9 @@
 
 CONST
 #include "tables/money.inc"
-vault_page: .asciz "show_world_lock_storage"
+TEXT vault_page, "show_world_lock_storage"
 
 ROOM vault_rows, 64
-
-FN lock_swap, rbx
-AT rbx, swaps
-1: cmp di, [rbx]
-je 2f
-add rbx, 8
-AT rax, swaps + swaps_rows * 8
-cmp rbx, rax
-jb 1b
-stc
-RET
-2: AT rsi, vault_rows
-movzx eax, word ptr [rbx]
-mov [rsi], eax
-movzx eax, word ptr [rbx + 2]
-neg eax
-mov [rsi + 4], eax
-movzx eax, word ptr [rbx + 4]
-mov [rsi + 8], eax
-movzx eax, word ptr [rbx + 6]
-mov [rsi + 12], eax
-mov edx, 2
-call bag_plan
-jc 3f
-call bag_take
-AT rsi, vault_rows
-mov edx, 2
-call changes_tell
-movzx eax, word ptr [rbx + 2]
-movzx ecx, word ptr [rbx]
-ITEM_NAME rcx
-movzx edx, word ptr [rbx + 6]
-movzx ebx, word ptr [rbx + 4]
-ITEM_NAME rbx
-NOTICE lock_exchanged, num rax, str rcx, num rdx, str rbx
-3: clc
-RET
-END
 
 FN vault_open
 SAY me, page, at vault_page

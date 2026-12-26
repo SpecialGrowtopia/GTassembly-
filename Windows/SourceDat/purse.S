@@ -63,7 +63,13 @@ mov rdi, rbx
 call purse_find
 jc 3f
 movzx ecx, byte ptr [rax + 2]
-add rcx, rdx
+mov r9, rsi
+ITEM_AT r9
+cmp byte ptr [r9 + ITEM_kind], IS_FISH
+jne 8f
+test edx, edx
+jg purse_full
+8: add rcx, rdx
 js purse_short
 jz 4f
 cmp ecx, STACK_MAX

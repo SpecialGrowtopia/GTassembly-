@@ -9,7 +9,7 @@
 .equ PEER_READY, 5
 .equ WAITING_LIMIT, 0x40000
 .equ TEXT_LIMIT, 8192
-.equ OUT_SIZE, 0x100000
+.equ OUT_SIZE, 0x180000
 .equ LINE_SIZE, 16384
 .equ ITEM_FILE_LIMIT, 33554372
 .equ CLIENTS, 16
@@ -44,9 +44,7 @@
 #include "tables/quotas.inc"
 .purgem QUOTA
 
-.equ ROLE_PLAYER, 0
-.equ ROLE_STAFF, 1
-.equ ROLE_DEVELOPER, 2
+#include "role.inc"
 
 #include "part/login.inc"
 #include "part/trade.inc"
@@ -55,9 +53,15 @@
 #include "part/shop.inc"
 #include "part/world.inc"
 #include "part/player.inc"
+#include "part/crash.inc"
+#include "part/haunt.inc"
+#include "part/trek.inc"
+#include "part/blast.inc"
+#include "part/dungeon.inc"
+#include "part/game.inc"
 
 .macro PARTS struct
-.irp part, login, trade, dialog, chat, shop, world, player
+.irp part, login, trade, dialog, chat, shop, world, player, crash, haunt, trek, blast, dungeon, game
 PART_\part \struct
 .endr
 .endm
@@ -115,7 +119,7 @@ F solid, 1
 F tough, 1
 F wear, 1
 F stack, 1
-F spare, 2
+F mods, 2
 ENDS
 .equ ITEM_SHIFT, 5
 .if ITEM_SIZE != 1 << ITEM_SHIFT

@@ -11,6 +11,11 @@ TABLE skies, 2
 .short 2284, 18
 .short 2744, 19
 .short 3252, 20
+.short 3694, 23
+.short 3832, 29
+.short 4776, 32
+.short 4892, 33
+.short 5000, 34
 .short 3446, 21
 .short 3534, 22
 .short 4242, 30

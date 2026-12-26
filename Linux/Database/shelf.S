@@ -40,6 +40,14 @@ movdqa [rip + shelf_key + 16], xmm0
 RET
 END
 
+FN shelf_load
+movdqu xmm0, [rsi]
+movdqa [rip + shelf_key], xmm0
+movdqu xmm0, [rsi + 16]
+movdqa [rip + shelf_key + 16], xmm0
+RET
+END
+
 FN shelf_find
 movdqa xmm0, [rip + shelf_key]
 movdqa xmm1, [rip + shelf_key + 16]
@@ -82,11 +90,9 @@ C free
 RET
 END
 
-FN shelf_want, rbx, rbp
-call shelf_forget
+FN shelf_fetch, rbx, rbp
 call shelf_find
-mov rdi, rax
-jnc 2f
+jnc 5f
 mov edi, 1
 mov esi, KEEP_SIZE
 C calloc
@@ -118,31 +124,63 @@ rep movsb
 mov rdi, rax
 call ask_send
 jc 3f
-mov rdi, rbx
-1: mov ecx, [r15 + PLAYER_index]
-bts qword ptr [rdi + KEEP_present], rcx
+mov rax, rbx
 RET
-2: cmp qword ptr [rdi + KEEP_pack], 0
-je 1b
-movzx esi, byte ptr [rdi + KEEP_code]
-jmp 5f
 3: mov rdi, rbx
 call shelf_remove
-4: xor edi, edi
+4: stc
+5: RET
+END
+
+FN shelf_want
+call shelf_forget
+call shelf_fetch
+mov rdi, rax
+jc 3f
+cmp qword ptr [rdi + KEEP_pack], 0
+jne 2f
+mov ecx, [r15 + PLAYER_index]
+bts qword ptr [rdi + KEEP_present], rcx
+RET
+2: movzx esi, byte ptr [rdi + KEEP_code]
+jmp 4f
+3: xor edi, edi
 mov esi, OPEN_BUSY
-5: cmp dword ptr [rip + shelf_key], 0
-jne 6f
+4: cmp dword ptr [rip + shelf_key], 0
+jne 5f
 GO account_ready
-6: GO world_ready
+5: GO world_ready
+END
+
+FN shelf_lend, rbx
+mov rbx, rdi
+call shelf_load
+call shelf_fetch
+mov ecx, OPEN_BUSY
+jc 1f
+xor ecx, ecx
+cmp [rax + KEEP_pack], rcx
+je 2f
+mov [rax + KEEP_until], rcx
+1: mov rdi, rbx
+GO shelf_lent
+2: mov rcx, [rax + KEEP_next]
+mov [rbx + JOB_next], rcx
+mov [rax + KEEP_next], rbx
+RET
+END
+
+FN shelf_lent
+mov [rdi + JOB_status], ecx
+AT rsi, game_inbox
+GO job_post
 END
 
 FN shelf_land, rbx, rbp, r12, r13, r14, r15
 mov rbx, rdi
 mov rbp, [rdi + JOB_note]
-movdqu xmm0, [rbp + KEEP_key]
-movdqa [rip + shelf_key], xmm0
-movdqu xmm0, [rbp + KEEP_key + 16]
-movdqa [rip + shelf_key + 16], xmm0
+lea rsi, [rbp + KEEP_key]
+call shelf_load
 xor r12d, r12d
 mov r13d, OPEN_DOWN
 cmp [rdi + JOB_status], r12d
@@ -184,7 +222,17 @@ cmp dword ptr [rbp + KEEP_key], 0
 cmovne rax, rcx
 call guarded
 jmp 4b
-6: mov rdi, rbp
+6: mov rbx, [rbp + KEEP_next]
+7: mov rdi, rbx
+test rbx, rbx
+jz 8f
+mov rbx, [rbx + JOB_next]
+xor ecx, ecx
+test r12, r12
+cmovz ecx, r13d
+call shelf_lent
+jmp 7b
+8: mov rdi, rbp
 GO shelf_remove
 END
 

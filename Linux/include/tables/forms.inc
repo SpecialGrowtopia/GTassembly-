@@ -1,0 +1,4 @@
+TABLE forms, 2
+.short 16622, STATUS_BARE
+.short 16624, STATUS_BARE
+ENDTABLE

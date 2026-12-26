@@ -6,3 +6,4 @@ QUOTA social, 10, 1000
 QUOTA request, 5, 10000
 QUOTA trade, 5, 5000
 QUOTA create, 10, 30000
+QUOTA secret, 5, 20000

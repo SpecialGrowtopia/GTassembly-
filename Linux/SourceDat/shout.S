@@ -2,6 +2,8 @@
 
 .equ SHOUT_PRICE, 30
 .equ MEGAPHONE, 2480
+.equ LOUD, 11230
+.equ LOUD_LEVEL, 21
 .equ MEGAPHONE_MOST, 128
 
 CONST
@@ -56,11 +58,16 @@ movzx eax, byte ptr [rdi + ACCOUNT_role]
 AT rsi, megaphone_disabled
 cmp eax, [rip + settings + SET_allow_broadcast]
 jb 1f
-add rdi, ACCOUNT_purse
-mov esi, MEGAPHONE
-call purse_find
+mov esi, LOUD
+cmp word ptr [rdi + ACCOUNT_level], LOUD_LEVEL
+jbe 3f
+call bag_count
+jnc 2f
+3: mov esi, MEGAPHONE
+call bag_count
+jnc 2f
 AT rsi, megaphone_missing
-1: jnc 2f
+1:
 TELL
 stc
 2: RET
@@ -75,9 +82,10 @@ GO page_send
 1: RET
 END
 
-FN on_megaphone, rbx
+FN on_megaphone, rbx, rbp
 call megaphone_check
 jc 2f
+mov ebp, esi
 KEY message
 AT rdi, nothing
 cmovnc rdi, rax
@@ -91,7 +99,7 @@ jz 1f
 mov edi, QUOTA_broadcast
 call quota_check
 jc 2f
-mov edi, MEGAPHONE
+mov edi, ebp
 or esi, -1
 call bag_change
 mov rsi, rbx

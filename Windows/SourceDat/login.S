@@ -298,7 +298,11 @@ FOLLOW rdx
 mov rsi, rax
 GO login_deny
 8: GO login_refuse
-1: xor ebp, ebp
+1: mov rdi, rbx
+call ban_check
+jnc 2f
+GO login_deny
+2: xor ebp, ebp
 mov rdx, [rbx + KEEP_present]
 mov ecx, [r15 + PLAYER_index]
 bts [rbx + KEEP_present], rcx
@@ -313,8 +317,9 @@ call player_drop
 ENDEACH
 mov [r15 + PLAYER_greeted], ebp
 mov [r15 + PLAYER_account], rbx
-lea rax, [rbx + ACCOUNT_name]
-mov [r15 + PLAYER_name], rax
+call name_fit
+mov rdi, rbx
+call score_roll
 xor edi, edi
 call look_count
 call taped_check

@@ -1,7 +1,9 @@
 #include "core.inc"
 #include "tables/table.inc"
 
-.equ EMPTY_BLAST, 1402
+.equ BEACH, 830
+.equ FIREWORK, 834
+.equ FIREWORKS, 100
 .equ CAVE, 14
 
 CONST
@@ -59,6 +61,13 @@ FN world_go, rbx, rbp
 mov rbx, rdi
 mov rbp, rsi
 and dword ptr [r15 + PLAYER_blast], 0
+mov rax, [r15 + PLAYER_account]
+mov eax, [rax + STAT_cursed]
+cmp eax, [rip + now_s]
+jbe 7f
+xor ebx, ebx
+AT rbp, hell_name
+7: mov rsi, rbp
 AT rdi, wotd_key
 call text_same
 jne 1f
@@ -72,7 +81,12 @@ lea rdi, [r15 + PLAYER_goal]
 call world_exit
 AT rsi, world_name_reserved
 je 5f
-lea rdi, [r15 + PLAYER_goal + WORLD_NAME + 1]
+lea rdi, [r15 + PLAYER_goal]
+call logs_named
+jne 6f
+xor edi, edi
+GO logs_go
+6: lea rdi, [r15 + PLAYER_goal + WORLD_NAME + 1]
 mov ecx, DOOR_ID
 2: xor eax, eax
 test rbx, rbx
@@ -110,36 +124,63 @@ crc32 rax, qword ptr [rdi + PLACE_name + 16]
 RET
 END
 
-FN world_make, rbx, rbp, r12
+FN place_size
+mov [rdi + PLACE_wide], esi
+mov [rdi + PLACE_high], edx
+imul esi, edx
+mov [rdi + PLACE_count], esi
+RET
+END
+
+FN world_make, rbx, rbp, r12, r13, r14, r15
 mov rbx, rdi
 push qword ptr [rip + dice_state]
 call place_hash
 mov [rip + dice_state], rax
+mov esi, [rip + settings + SET_world_wide]
+mov edx, [rip + settings + SET_world_high]
+call place_size
+imul eax, [rbx + PLACE_high], GROUND_ROW
+xor edx, edx
+mov ecx, GROUND_OF
+div ecx
+mov r14d, [rbx + PLACE_high]
+sub r14d, eax
+sub r14d, GROUND_FIXED
+imul eax, [rbx + PLACE_wide]
+mov r15d, eax
+mov r12d, eax
 AT rbp, world_layers
-movzx r12d, word ptr [rbp]
-imul r12d, r12d, WORLD_WIDE
-2: movzx edi, word ptr [rbp + 12]
+1: movzx eax, word ptr [rbp]
+test eax, eax
+cmovz eax, r14d
+imul eax, [rbx + PLACE_wide]
+lea r13d, [r12 + rax]
+2: movzx edi, word ptr [rbp + 10]
 call dice
-movzx ecx, word ptr [rbp + 4]
-movzx edx, word ptr [rbp + 8]
-cmp ax, [rbp + 10]
+movzx ecx, word ptr [rbp + 2]
+movzx edx, word ptr [rbp + 6]
+cmp ax, [rbp + 8]
 cmovb ecx, edx
 mov [rbx + r12 * 8 + PLACE_tiles + TILE_front], cx
-mov cx, [rbp + 6]
+mov cx, [rbp + 4]
 mov [rbx + r12 * 8 + PLACE_tiles + TILE_back], cx
 inc r12d
-movzx eax, word ptr [rbp + 2]
-inc eax
-imul eax, eax, WORLD_WIDE
-cmp r12d, eax
+cmp r12d, r13d
 jb 2b
-add rbp, 14
-cmp r12d, WORLD_TILES
-jb 2b
-mov edi, DOOR_COLUMN_MAX - DOOR_COLUMN_MIN + 1
+add rbp, 12
+cmp r12d, [rbx + PLACE_count]
+jb 1b
+imul eax, [rbx + PLACE_wide], DOOR_COLUMNS
+xor edx, edx
+mov ecx, DOOR_OF
+div ecx
+mov edi, eax
 call dice
-mov word ptr [rbx + rax * 8 + PLACE_tiles + 8 * (DOOR_ROW * WORLD_WIDE + DOOR_COLUMN_MIN)], MAIN_DOOR
-mov word ptr [rbx + rax * 8 + PLACE_tiles + 8 * (DOOR_ROW * WORLD_WIDE + WORLD_WIDE + DOOR_COLUMN_MIN)], BEDROCK
+lea eax, [r15 + rax + DOOR_COLUMN_MIN]
+mov word ptr [rbx + rax * 8 + PLACE_tiles], BEDROCK
+sub eax, [rbx + PLACE_wide]
+mov word ptr [rbx + rax * 8 + PLACE_tiles], MAIN_DOOR
 pop qword ptr [rip + dice_state]
 mov word ptr [rbx + PLACE_head + WORLDHEAD_tempo], 100
 mov byte ptr [rbx + PLACE_head + WORLDHEAD_entry_level], 1
@@ -149,7 +190,7 @@ END
 
 FN world_clear
 lea rsi, [rdi + PLACE_tiles]
-mov ecx, WORLD_TILES
+mov ecx, [rdi + PLACE_count]
 xor eax, eax
 1: cmp word ptr [rsi], BEDROCK
 je 2f
@@ -198,7 +239,12 @@ call fresh_check
 jc 4f
 mov rdi, rbx
 call world_make
-1: movzx ebp, byte ptr [rbx + PLACE_head + WORLDHEAD_entry_level]
+mov rdi, rbx
+call park_make
+1: mov rdi, rbx
+call nuke_check
+jc 3f
+movzx ebp, byte ptr [rbx + PLACE_head + WORLDHEAD_entry_level]
 mov rax, [r15 + PLAYER_account]
 cmp [rax + ACCOUNT_level], bp
 jae 2f
@@ -209,12 +255,16 @@ pop r14
 jnc 2f
 lea rax, [rbx + PLACE_name]
 LINE world_level_low, str rax, num rbp
+mov rsi, rax
 jmp 3f
 2: mov rdi, rbx
+call crash_gate
+jc 7f
+mov rdi, rbx
 GO world_enter
 4: LINE world_create_wait, num rax
-3: mov rsi, rax
-GO world_refuse
+mov rsi, rax
+3: GO world_refuse
 5: cmp esi, OPEN_DAMAGED
 AT rsi, world_storage_down
 jne 6f
@@ -222,7 +272,10 @@ lea rax, [r15 + PLAYER_goal]
 LINE world_unreadable, str rax
 mov rsi, rax
 6: GO world_refuse
+7: RET
 blast_ready:
+cmp ebp, 2580
+je worlds_trade
 cmp esi, OPEN_MISSING
 jne 7f
 test rbx, rbx
@@ -231,7 +284,15 @@ call fresh_check
 jnc 1f
 TELL world_create_wait, num rax
 RET
-1: mov rdi, [r15 + PLAYER_account]
+1: cmp ebp, BEACH
+jne 2f
+mov esi, FIREWORK
+call bag_count
+cmp eax, FIREWORKS
+jae 2f
+TELL blast_fireworks
+RET
+2: mov rdi, [r15 + PLAYER_account]
 add rdi, ACCOUNT_purse
 mov esi, ebp
 call purse_find
@@ -239,12 +300,17 @@ jc 8f
 mov rdi, rbx
 call world_make
 mov rdi, rbx
-call world_clear
-TOUCH rbx
+mov esi, ebp
+call blast_make
 mov edi, ebp
 or esi, -1
 call bag_change
-call keep_now
+cmp ebp, BEACH
+jne 3f
+mov edi, FIREWORK
+mov esi, -FIREWORKS
+call bag_change
+3: call keep_now
 mov rdi, rbx
 GO world_enter
 7: test rbx, rbx
@@ -256,11 +322,14 @@ RET
 RET
 9: TELL blast_failed
 RET
+worlds_trade:
+call worlds_swap
+RET
 END
 
 FN world_blast
-cmp edi, EMPTY_BLAST
-je 1f
+call blast_row
+jnc 1f
 GO system_later
 1: push rdi
 lea rdi, [r15 + PLAYER_goal]
@@ -271,6 +340,9 @@ jc 2f
 lea rdi, [r15 + PLAYER_goal]
 call world_exit
 AT rsi, world_name_reserved
+je 2f
+lea rdi, [r15 + PLAYER_goal]
+call logs_named
 je 2f
 mov byte ptr [r15 + PLAYER_goal + WORLD_NAME + 1], 0
 mov [r15 + PLAYER_blast], ecx
@@ -288,6 +360,20 @@ mov [r15 + PLAYER_world], rbx
 mov dword ptr [r15 + PLAYER_state], ON_WORLD
 mov eax, [rip + now_s]
 mov [r15 + PLAYER_entered], eax
+and dword ptr [r15 + PLAYER_opened], 0
+cmp qword ptr [r14 + LIVE_present], 0
+jne 2f
+call jams_count
+call haunt_open
+call rule_open
+call game_open
+2: xor edi, edi
+call look_count
+mov rdi, rbx
+call place_hash
+mov esi, eax
+xor edi, edi
+call risk_mark
 mov eax, [r14 + LIVE_next_netid]
 inc eax
 mov [r14 + LIVE_next_netid], eax
@@ -301,23 +387,25 @@ mov byte ptr [r15 + PLAYER_goal + WORLD_NAME + 1], 0
 SAY me, trade_end
 call map_send
 movzx eax, byte ptr [r14 + PLACE_head + WORLDHEAD_weather]
+mov ecx, 18
+cmp dword ptr [r14 + LIVE_joy], 1500
+cmovae eax, ecx
 SAY me, weather, big rax
 call spawn_enter
+call haunt_show
+mov edi, 2
+xor esi, esi
+xor edx, edx
+call cam_log
+call match_enter
 call recent_add
+call sub_daily
+call buzz_enter
 GO rewards_give
 END
 
-FN world_leave, rbx
-test r14, r14
-jz 1f
-call trade_stop
-and dword ptr [r15 + PLAYER_offer_count], 0
-mov ecx, [r15 + PLAYER_index]
-btr [r14 + LIVE_present], rcx
-btr [rip + moves_late], rcx
-call name_look
-popcnt rcx, [r14 + LIVE_present]
-TELL_WORLD world_player_left, str rax, num rcx
+FN spawn_hide, rbx, rbp
+mov rbp, rdi
 mov eax, [r15 + PLAYER_netid]
 LINE leave_netid, num rax
 mov rbx, rax
@@ -326,7 +414,49 @@ mov ecx, [rcx + ACCOUNT_id]
 AT rdi, page
 AT r8, page + 64
 FILL leave_user, num rcx
-SAY world, remove, str rbx, at page
+SAY_SET rbp, remove, str rbx, at page
+RET
+END
+
+FN world_leave
+test r14, r14
+jz 1f
+mov edi, 3
+xor esi, esi
+xor edx, edx
+call cam_log
+call op_abandon
+call trade_stop
+call remote_lose
+call arena_quit
+and dword ptr [r15 + PLAYER_pet_by], 0
+and dword ptr [r15 + PLAYER_offer_count], 0
+and dword ptr [r15 + PLAYER_auto_tile], 0
+and qword ptr [r15 + PLAYER_race], 0
+call play_reset
+call squad_leave
+mov byte ptr [r15 + PLAYER_star_sector], 0
+call key_drop
+mov ecx, [r15 + PLAYER_index]
+btr [r14 + LIVE_present], rcx
+btr [rip + moves_late], rcx
+btr [r14 + LIVE_boss_by], rcx
+and dword ptr [r15 + PLAYER_joy], 0
+xor eax, eax
+cmp [r14 + LIVE_present], rax
+cmovne eax, [r14 + LIVE_joy]
+mov [r14 + LIVE_joy], eax
+call name_look
+push rax
+mov rdi, [r14 + LIVE_present]
+call open_count
+mov ecx, eax
+pop rax
+LINE world_player_left, str rax, num rcx
+SAY seen, console, str rax, big 0
+call witnesses
+mov rdi, rax
+call spawn_hide
 xor r14d, r14d
 mov [r15 + PLAYER_world], r14
 mov dword ptr [r15 + PLAYER_state], ON_MENU
@@ -361,6 +491,10 @@ cmove eax, ecx
 END
 
 FN recent_add, rbx
+cmp r14, [rip + logs_place]
+je 3f
+cmp dword ptr [r14 + LIVE_ends], 0
+jne 3f
 mov rbx, [r15 + PLAYER_account]
 TOUCH rbx
 add rbx, ACCOUNT_profile + PROFILE_recent
@@ -380,7 +514,7 @@ mov rdi, rbx
 lea rsi, [r14 + PLACE_name]
 mov ecx, WORLD_NAME
 rep movsb
-RET
+3: RET
 END
 
 FN worlds_busy, rbx, rbp
@@ -389,6 +523,10 @@ xor ebp, ebp
 EACH qword ptr [rip + online]
 test r14, r14
 jz 4f
+cmp r14, [rip + logs_place]
+je 4f
+test dword ptr [r14 + LIVE_jams], JAM_SIGNAL
+jnz 4f
 mov rdx, [r14 + LIVE_present]
 bsf rax, rdx
 cmp eax, [r15 + PLAYER_index]

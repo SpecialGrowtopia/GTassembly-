@@ -19,7 +19,9 @@ STEP 0, text
 STEP 0, text
 STEP 0, text
 STEP 0, text
-STEP 0, skip, 16
+STEP 0, skip, 4
+STEP 0, tint, tint
+STEP 0, skip, 8
 STEP 0, long, grow
 STEP 0, skip, 4
 STEP 0, text

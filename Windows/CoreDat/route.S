@@ -1,6 +1,7 @@
 #include "core.inc"
 
 .equ DIALOG_REACH, 17
+.equ ANY_KIND, 0xFF
 
 STRUCT ACT
 F hash
@@ -25,7 +26,7 @@ ENDS
 STRUCT CMD
 F hash
 F call
-F rank, 1
+F right, 1
 F rate, 1
 F setting, 2
 F help
@@ -59,20 +60,20 @@ LINK \handler
 .short \bytes, 0
 .endm
 
-.macro DIALOG name, handler, states, kind=0, other=0
+.macro DIALOG name, handler, states, kind=0, other=0, third=0
 ONCE once_dialog_\name
 .if (\kind) && ((\states) & ON_MENU)
 .error "\name: a tile dialog needs a world"
 .endif
 HASH \name
 LINK \handler
-.byte \states, \kind, \other, 0
+.byte \states, \kind, \other, \third
 .endm
 
 .macro HELP text
 .long 0
 LINK command_help
-.byte 0, RATE_general
+.byte CAN_ANY, RATE_general
 .short ANYONE
 LINK \text
 .endm
@@ -81,7 +82,7 @@ LINK \text
 ONCE once_command_\name
 HASH \name
 LINK on_gesture
-.byte 0, RATE_general
+.byte CAN_ANY, RATE_general
 .short BODY_MOVE
 .ifc \shown,0
 .long 0
@@ -90,11 +91,11 @@ LINK \shown
 .endif
 .endm
 
-.macro COMMAND name, handler, rate, help=0, rank=0, setting
+.macro COMMAND name, handler, rate, help=0, right=ANY, setting
 ONCE once_command_\name
 HASH \name
 LINK \handler
-.byte \rank, RATE_\rate
+.byte CAN_\right, RATE_\rate
 .ifb \setting
 .short ANYONE
 .else
@@ -105,6 +106,17 @@ LINK \handler
 .else
 LINK \help
 .endif
+.endm
+
+.macro DEED name, usage, handler, right, rest:vararg
+COMMAND \name, on_deed, general, help_\usage, \right
+.endm
+
+.macro ALIAS name, usage, handler, right, rest:vararg
+COMMAND \name, on_deed, general, 0, \right
+.endm
+
+.macro PRESS rest:vararg
 .endm
 
 .macro PACKET type, handler, states, rate, needs
@@ -129,6 +141,7 @@ dialogs:
 dialogs_end:
 commands:
 #include "tables/commands.inc"
+#include "tables/deeds.inc"
 commands_end:
 packets:
 #include "tables/packets.inc"
@@ -195,19 +208,25 @@ call finite
 jnz 9b
 test byte ptr [rbx + PACK_needs], NEED_TILE
 jz 3f
-cmp dword ptr [rsi + HEAD_tile_x], WORLD_WIDE
+mov eax, [rsi + HEAD_tile_x]
+cmp eax, [r14 + PLACE_wide]
 jae 9b
-cmp dword ptr [rsi + HEAD_tile_y], WORLD_HIGH
+mov eax, [rsi + HEAD_tile_y]
+cmp eax, [r14 + PLACE_high]
 jae 9b
 3: test byte ptr [rbx + PACK_needs], NEED_SPOT
 jz 4f
 roundss xmm0, [rsi + HEAD_x], 1
 cvttss2si eax, xmm0
-cmp eax, WORLD_WIDE * 32
+mov ecx, [r14 + PLACE_wide]
+shl ecx, 5
+cmp eax, ecx
 jae 9b
 roundss xmm0, [rsi + HEAD_y], 1
 cvttss2si eax, xmm0
-cmp eax, WORLD_HIGH * 32
+mov ecx, [r14 + PLACE_high]
+shl ecx, 5
+cmp eax, ecx
 jae 9b
 4: push rsi
 mov dil, [rbx + PACK_rate]
@@ -344,14 +363,18 @@ mov edi, ebp
 call tile_open
 jc 9f
 mov dl, [rbx + DLG_kind]
+cmp dl, ANY_KIND
+je 4f
 cmp dl, [rax + ITEM_kind]
 je 4f
-mov dl, [rbx + DLG_other]
-test dl, dl
-jz 9f
-cmp dl, [rax + ITEM_kind]
+mov dx, [rbx + DLG_other]
+mov al, [rax + ITEM_kind]
+cmp al, dl
+je 4f
+cmp al, dh
 jne 9f
-4: imul edi, esi, WORLD_WIDE
+4: mov edi, [r14 + PLACE_wide]
+imul edi, esi
 add edi, ebp
 3: add rbx, DLG_call
 FOLLOW rbx
@@ -366,13 +389,15 @@ GO system_later
 END
 
 FN tile_open
-cmp edi, WORLD_WIDE
+cmp edi, [r14 + PLACE_wide]
 jae 8f
-cmp esi, WORLD_HIGH
+cmp esi, [r14 + PLACE_high]
 jae 8f
-mov rax, [r15 + PLAYER_account]
-cmp byte ptr [rax + ACCOUNT_role], 0
-jne 2f
+mov r8d, edi
+mov edi, CAN_FAR
+call can
+mov edi, r8d
+jnc 2f
 cvttss2si eax, [r15 + PLAYER_place_x]
 shr eax, 5
 sub eax, edi
@@ -385,7 +410,8 @@ sub eax, esi
 add eax, DIALOG_REACH
 cmp eax, DIALOG_REACH * 2
 ja 8f
-2: imul eax, esi, WORLD_WIDE
+2: mov eax, [r14 + PLACE_wide]
+imul eax, esi
 add eax, edi
 movzx eax, word ptr [r14 + rax * 8 + PLACE_tiles]
 ITEM_AT rax
@@ -451,16 +477,17 @@ RET
 END
 
 FN command_rank
-movzx eax, byte ptr [rbx + CMD_rank]
+movzx edi, byte ptr [rbx + CMD_right]
+call can
+jc 1f
 movzx ecx, word ptr [rbx + CMD_setting]
 cmp ecx, BODY_MOVE
 jae 1f
 AT rdx, settings
-mov eax, [rdx + rcx]
-1: mov rdx, [r15 + PLAYER_account]
-movzx edx, byte ptr [rdx + ACCOUNT_role]
-cmp edx, eax
-RET
+mov rax, [r15 + PLAYER_account]
+movzx eax, byte ptr [rax + ACCOUNT_role]
+cmp eax, [rdx + rcx]
+1: RET
 END
 
 FN command_help, rbx

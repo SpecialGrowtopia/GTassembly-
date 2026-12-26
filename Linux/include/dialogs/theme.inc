@@ -1,0 +1,5 @@
+TEXT dlg_head, "set_default_color|`o\nset_border_color|255,255,255,190|\nset_bg_color|18,62,78,225|\nadd_label_with_icon|big|`w\001``|left|\002|\n"
+TEXT dlg_section, "add_spacer|small|\nadd_label|small|`9\001``|left|\n"
+TEXT dlg_note, "add_smalltext|\001|left|\n"
+TEXT dlg_button, "add_button|\001|\002|noflags|0|0|\n"
+TEXT dlg_close, "add_quick_exit|\nend_dialog|\001||Close|\n"

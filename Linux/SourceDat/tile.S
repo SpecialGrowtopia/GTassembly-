@@ -1,4 +1,19 @@
 #include "core.inc"
+#include "feats.inc"
+.equ WIZARD_SEED, 1791
+.equ PLANK_SEED, 53
+.equ POPPY_SEED, 189
+.equ ORANGE, 172
+.equ CLIFFSIDE, 1322
+.equ STAFF_SEED, 2867
+
+.equ MYSTERY, 120
+.equ MYSTERY_GEMS, 50
+.equ IS_RACE, 0x55
+.equ IS_TRAINER, 0x4E
+.equ IS_CRYSTAL, 0x38
+.equ CRANK, 3768
+.equ IS_CRIME, 0x39
 
 .equ RAYMAN, 5480
 .equ SPADE, 2952
@@ -7,6 +22,7 @@
 .equ CAVE, 14
 .equ HEAL_SHIFT, 10
 
+
 FN hand_item
 mov rax, [r15 + PLAYER_account]
 movzx eax, word ptr [rax + ACCOUNT_profile + PROFILE_clothes + 2 * 5]
@@ -14,17 +30,28 @@ RET
 END
 
 FN on_tile, rbx, rbp, r12, r13
-imul ebx, [rsi + HEAD_tile_y], WORLD_WIDE
+mov ebx, [rsi + HEAD_tile_y]
+imul ebx, [r14 + PLACE_wide]
 add ebx, [rsi + HEAD_tile_x]
 mov r12d, [rsi + HEAD_id]
 cmp r12d, [rip + item_count]
 jae 9f
 mov edi, ebx
+mov esi, MOD_BUILD
+cmp r12d, FIST
+mov eax, MOD_HAND
+cmove esi, eax
 call tile_far
+jnc 3f
+call war_far
 jc 9f
-mov edi, ebx
+3: mov edi, ebx
 cmp r12d, FIST
 jne 1f
+mov [r15 + PLAYER_auto_tile], ebx
+mov rax, [rip + now_ms]
+add rax, AUTO_EVERY
+mov [r15 + PLAYER_auto_at], rax
 call punch
 RET
 1: cmp r12d, WRENCH
@@ -39,6 +66,8 @@ jc 9b
 mov r13, r12
 ITEM_AT r13
 lea rbp, [r14 + rbx * 8 + PLACE_tiles]
+call tile_feed
+jnc 9b
 movzx eax, byte ptr [r13 + ITEM_kind]
 cmp eax, IS_CLOTHES
 je 3f
@@ -48,8 +77,16 @@ AT rcx, tile_put
 AT rdx, tile_use
 cmp eax, IS_USED
 cmove rcx, rdx
+cmp eax, IS_PART
+cmove rcx, rdx
 AT rdx, seed_put
 cmp eax, IS_SEED
+cmove rcx, rdx
+AT rdx, crystal_put
+cmp eax, IS_CRYSTAL
+cmove rcx, rdx
+AT rdx, remote_put
+cmp eax, IS_REMOTE
 cmove rcx, rdx
 call rcx
 RET
@@ -65,6 +102,26 @@ END
 
 FN punch, rbx, rbp, r12, r13
 mov ebx, edi
+cmp dword ptr [r14 + LIVE_rule], 8
+jne 9f
+call foe_hit
+jnc 8f
+jmp 5f
+9: call lens_hit
+jc 8f
+mov edi, ebx
+call game_punch
+mov edi, ebx
+call fish_pull
+jnc 8f
+call ghost_beam
+jc 7f
+8: RET
+7: call runner_hit
+jnc 8b
+call cannon_shot
+call zap_hit
+jnc 8b
 call hand_item
 cmp eax, RAYMAN
 jne 5f
@@ -73,8 +130,7 @@ mov r8d, ecx
 mov r9d, edx
 mov eax, ebx
 xor edx, edx
-mov ecx, WORLD_WIDE
-div ecx
+div dword ptr [r14 + PLACE_wide]
 xor r13d, r13d
 cmp eax, r9d
 setg r13b
@@ -94,17 +150,18 @@ xor r12d, r12d
 push 2
 3: mov eax, ebp
 xor edx, edx
-mov ecx, WORLD_WIDE
-div ecx
+div dword ptr [r14 + PLACE_wide]
 add edx, r12d
 add eax, r13d
-cmp edx, WORLD_WIDE
+cmp edx, [r14 + PLACE_wide]
 jae 4f
-cmp eax, WORLD_HIGH
+cmp eax, [r14 + PLACE_high]
 jae 4f
-imul ebp, eax, WORLD_WIDE
+mov ebp, [r14 + PLACE_wide]
+imul ebp, eax
 add ebp, edx
 mov edi, ebp
+mov esi, MOD_HAND
 call tile_far
 jc 4f
 mov edi, ebp
@@ -143,10 +200,48 @@ cmp eax, IS_MAIN_DOOR
 jne 3f
 BUBBLE tile_main_door
 RET
-3: cmp eax, IS_STRONG
-jne 4f
-BUBBLE tile_too_strong
+3: push rax
+call event_hit
+pop rax
+jnc 9f
+cmp eax, IS_STRONG
+je 11f
+push rax
+call rule_break
+pop rax
+jnc 4f
+11: BUBBLE tile_too_strong
 RET
+4: cmp eax, IS_TRAINER
+jne 4f
+mov edi, ebx
+GO tile_wrench
+4: cmp eax, IS_CRYSTAL
+jne 4f
+call crystal_hit
+jnc 9f
+mov eax, IS_CRYSTAL
+4: cmp eax, IS_BOOTH
+jne 4f
+call booth_hit
+jnc 9f
+4: call tile_poke
+jnc 9f
+movzx eax, byte ptr [r13 + ITEM_kind]
+cmp eax, IS_CRIME
+jne 4f
+call crime_open
+RET
+4: cmp eax, IS_RACE
+jne 4f
+call race_start
+jnc 9f
+movzx eax, byte ptr [r13 + ITEM_kind]
+4: cmp r12d, CRANK
+jne 4f
+call crank_free
+jnc 9f
+movzx eax, byte ptr [r13 + ITEM_kind]
 4: test byte ptr [r13 + ITEM_class], 0x10
 jnz 6f
 mov edi, ebx
@@ -164,25 +259,59 @@ mov edi, ebx
 call lock_say
 SOUND sound_locked
 RET
-6: call tile_ripe
+6: call tile_full
+jc 10f
+call tile_ripe
 jnc 9f
 call hits_needed
+push rax
+call ill_punch
+pop rax
+sbb ecx, ecx
+lea eax, [rax + rcx * 2 + 2]
 push rax
 call hits_now
 pop rcx
 cmp al, cl
-jb 7f
+setb dl
+jae 8f
+cmp byte ptr [r13 + ITEM_kind], IS_LOCK
+je 7f
+push rax
+push rcx
+push rdx
+mov edi, PERK_INSTANT
+call perk_ready
+pop rdx
+pop rcx
+pop rax
+jc 7f
+8: push rax
+push rdx
 call break_check
+pop rdx
+pop rax
 jc 9f
+xor ecx, ecx
+test dl, dl
+jz 7f
+push rax
+mov edi, PERK_INSTANT
+call perk_use
+pop rax
 xor ecx, ecx
 7: push rcx
 call tile_react
 call tile_crack
+mov ecx, [rsp]
+call tile_work
 pop rcx
 test ecx, ecx
 jnz 9f
 call tile_break
 9: RET
+10: BUBBLE box_not_empty
+RET
 END
 
 FN tile_crack
@@ -219,7 +348,15 @@ RET
 END
 
 FN hits_needed
-call hand_item
+cmp r12d, 850
+je 3f
+cmp r12d, 1536
+jne 4f
+3: mov edi, 7434
+call wearing
+mov eax, 1
+jnc 5f
+4: call hand_item
 mov ecx, eax
 movzx eax, byte ptr [r13 + ITEM_tough]
 cmp ecx, SPADE
@@ -229,11 +366,14 @@ je 2f
 cmp r12d, CAVE
 je 2f
 1: xor edx, edx
-mov ecx, 6
+mov ecx, [r15 + PLAYER_mods]
+shr ecx, 2
+and ecx, 2
+add ecx, 6
 div ecx
 cmp eax, 1
 adc eax, 0
-RET
+5: RET
 2: mov edi, 0x61
 mov esi, ebx
 mov edx, r12d
@@ -263,6 +403,8 @@ RET
 END
 
 FN break_check
+call prep_busy
+jc 1f
 test byte ptr [r13 + ITEM_class], 2
 jz 2f
 mov edi, r12d
@@ -277,15 +419,11 @@ call drops_room
 jc 3f
 1: RET
 2: mov edi, r12d
-call prize_find
+call chest_find
 cmc
 jnc 1b
-mov edi, 2
-call drops_room
-jnc 1b
-BUBBLE tile_ground_full
-stc
-RET
+mov rdi, rax
+GO chest_ready
 3: BUBBLE tile_bag_full
 stc
 RET
@@ -330,25 +468,47 @@ call tile_send
 mov edi, r12d
 call item_return
 GO keep_now
-1: cmp eax, IS_WEATHER
+1: call sky_kind
 jne 2f
 call sky_broken
+2: cmp byte ptr [r13 + ITEM_kind], IS_CRYSTAL
+jne 2f
+call crystal_spill
 2: cmp word ptr [rbp], 0
 je 3f
 mov edi, ebx
 call note_clear
 3: call tile_gone
-test byte ptr [r13 + ITEM_class], 2
+cmp word ptr [r13 + ITEM_mods], 0
+je 8f
+call jams_count
+8: test byte ptr [r13 + ITEM_class], 2
 jz 4f
 mov edi, r12d
 GO item_return
-4: mov edi, r12d
-call prize_find
+4: mov rcx, [r15 + PLAYER_account]
+EARN BLOCKS, rcx, 1
+TOUCH rcx
+FEAT F_BREAK
+call worth
+FEAT F_SMASH, eax
+call hunt_break
+call sand_broken
+jc 7f
+mov edi, r12d
+call chest_find
 jc 5f
-mov edi, eax
+mov rdi, rax
 mov esi, ebx
 GO prize_open
-5: test byte ptr [r13 + ITEM_traits], 4
+5: cmp r12d, MYSTERY
+jne 9f
+mov edi, MYSTERY_GEMS
+call dice
+lea edi, [rax + 1]
+mov esi, ebx
+GO gems_tile
+9: test byte ptr [r13 + ITEM_traits], 4
 jnz 7f
 cmp byte ptr [r13 + ITEM_kind], IS_SEED
 je 6f
@@ -360,6 +520,14 @@ call drops_give
 6: call tile_xp
 GO xp_give
 7: RET
+END
+
+FN worth
+movzx eax, word ptr [r13 + ITEM_rarity]
+mov ecx, 0
+cmp eax, 999
+cmovae eax, ecx
+RET
 END
 
 FN tile_xp
@@ -383,7 +551,7 @@ je 1f
 cmp eax, IS_MACHINE
 jne 8f
 mov edi, r12d
-call machine_find
+call prize_find
 jc 9f
 1: mov ecx, [rip + now_s]
 sub ecx, [r14 + rbx * 4 + PLACE_stamps]
@@ -392,7 +560,7 @@ cmp ecx, [r13 + ITEM_grow]
 jb 9f
 cmp byte ptr [r13 + ITEM_kind], IS_MACHINE
 jne 2f
-mov esi, eax
+mov rsi, rax
 mov edi, ebx
 GO machine_take
 2: mov edi, 1
@@ -401,24 +569,58 @@ jnc 3f
 BUBBLE tile_ground_full
 clc
 RET
-3: movzx eax, word ptr [r14 + rbx * 2 + PLACE_values]
+3: cmp r12d, WIZARD_SEED
+jne 4f
+mov word ptr [rbp], WIZARD_SEED - 1
+and word ptr [rbp + TILE_flags], TILE_STAYS
+mov edi, ebx
+call tile_send
+TOUCH r14
+clc
+RET
+4: movzx eax, word ptr [r14 + rbx * 2 + PLACE_values]
 push rax
 xor eax, eax
 call tile_crack
 call tile_gone
-pop rdx
+pop rdi
+call crop_more
+push rax
+push rax
+call worth
+imul eax, [rsp]
+FEAT F_FRUIT, eax
+pop rax
+pop rax
+mov edx, eax
 mov edi, r12d
 mov esi, ebx
-call tree_drop
+call tree_give
+call moon_fruit
 call tile_xp
 call xp_give
 clc
 RET
-8: stc
+8: GO root_take
 9: RET
 END
 
 FN tile_put
+cmp r12d, 15144
+jne 12f
+GO pass_place
+12: call place_check
+jc 9f
+call rule_place
+jc 9f
+movzx eax, word ptr [r13 + ITEM_mods]
+and eax, JAM_BID
+test [r14 + LIVE_jams], eax
+jz 10f
+BUBBLE bid_one
+RET
+10: call place_limits
+jc 9f
 movzx eax, byte ptr [r13 + ITEM_kind]
 cmp eax, 1
 jbe 9f
@@ -431,8 +633,10 @@ test byte ptr [rcx + rax], KIND_LATER
 jnz 8f
 cmp eax, IS_STRONG
 jne 1f
-call is_staff
-jne 1f
+mov edi, CAN_LOCKS
+call can
+jnc 1f
+mov rax, [r15 + PLAYER_account]
 mov eax, [rax + ACCOUNT_id]
 cmp eax, [r14 + PLACE_owner]
 jne 9f
@@ -455,7 +659,9 @@ je 8f
 mov edi, ebx
 mov esi, r12d
 GO lock_put
-2: push rcx
+2: cmp r12d, 10656
+je 8f
+push rcx
 mov edi, ebx
 xor esi, esi
 call tile_check
@@ -479,12 +685,19 @@ cmp byte ptr [r13 + ITEM_kind], IS_GATE
 jne 4f
 or eax, TILE_PUBLIC
 4: mov [rbp + TILE_flags], ax
-cmp byte ptr [r13 + ITEM_kind], IS_MACHINE
-jne 5f
 mov eax, [rip + now_s]
 mov [r14 + rbx * 4 + PLACE_stamps], eax
-5: and dword ptr [r14 + rbx * 4 + LIVE_hits], 0
+cmp byte ptr [r13 + ITEM_kind], IS_MACHINE
+jne 5f
+mov edi, BOON_MACHINE
+call stamp_new
+5: cmp word ptr [r13 + ITEM_mods], 0
+je 7f
+call jams_count
+call heart_put
+7: and dword ptr [r14 + rbx * 4 + LIVE_hits], 0
 TOUCH r14
+call place_risk
 mov esi, ebx
 mov edx, r12d
 call tile_change
@@ -513,10 +726,17 @@ jne 9f
 xor esi, esi
 call tile_check
 jc 9f
+call rule_place
+jc 9f
+call root_check
+jc 9f
 movzx edi, word ptr [rbp]
 test edi, edi
 jnz 2f
-mov edi, r12d
+cmp r12d, 611
+jne 5f
+GO egg_lay
+5: mov edi, r12d
 or esi, -1
 call bag_move
 jc 9f
@@ -537,6 +757,8 @@ BUBBLE tile_tree_already_mixed
 RET
 3: mov esi, r12d
 call recipe_find
+jnc 4f
+call staff_mix
 jnc 4f
 movzx ecx, word ptr [rbp]
 ITEM_NAME rcx
@@ -560,14 +782,49 @@ GO tile_send
 9: RET
 END
 
+FN staff_mix
+movzx eax, word ptr [rbp]
+add eax, r12d
+cmp eax, PLANK_SEED + POPPY_SEED
+jne 9f
+cmp r12d, PLANK_SEED
+je 1f
+cmp r12d, POPPY_SEED
+jne 9f
+1: mov ecx, [r14 + PLACE_wide]
+lea eax, [rbx + rcx]
+mov edx, ORANGE
+mov edi, 6
+2: cmp eax, [r14 + PLACE_count]
+jae 9f
+cmp dx, [r14 + rax * 8 + PLACE_tiles]
+jne 9f
+mov edx, CLIFFSIDE
+add eax, ecx
+dec edi
+jnz 2b
+mov eax, STAFF_SEED
+clc
+RET
+9: stc
+RET
+END
+
 FN tree_set
+push rcx
+push rcx
+call worth
+FEAT F_PLANT, eax
+pop rcx
+pop rcx
 mov [rbp], r12w
 mov ax, [rbp + TILE_flags]
 and eax, TILE_STAYS
 or eax, ecx
 mov [rbp + TILE_flags], ax
-mov eax, [rip + now_s]
-mov [r14 + rbx * 4 + PLACE_stamps], eax
+mov edi, BOON_GROW
+call stamp_new
+call sun_feed
 and dword ptr [r14 + rbx * 4 + LIVE_hits], 0
 TOUCH r14
 RET

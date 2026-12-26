@@ -1,0 +1,9 @@
+TABLE egg_sizes, 1
+.short 100, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 1700, 1800, 2000, 2001
+ENDTABLE
+TABLE egg_fuels, 2
+.short 1746, 8064
+.short 1960, 8066
+.short 2758, 8068
+.short 8518, 8064
+ENDTABLE

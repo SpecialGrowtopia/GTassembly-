@@ -1,13 +1,17 @@
 PHASE cpu_open, 0
 PHASE signals_open, 0
+PHASE restart_read, 0
 PHASE settings_open, 0
 PHASE random_open, 0
 PHASE moves_open, 0
 PHASE holiday_check, 0
 PHASE clients_open, 0
 PHASE items_open, 0
+PHASE mods_open, 0
 PHASE store_read, 0
 PHASE network_open, network_close
 PHASE https_start, https_stop
 PHASE store_open, store_close
+PHASE logs_open, 0
+PHASE buzz_open, 0
 PHASE memory_trim, 0

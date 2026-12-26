@@ -366,11 +366,7 @@ lea rdx, [r14 + PLACE_name]
 LOG info, player_report, str [r15+PLAYER_name], str [rbx+PLAYER_name], str rdx
 lea rdx, [r14 + PLACE_name]
 LINE staff_report, str [r15+PLAYER_name], str [rbx+PLAYER_name], str rdx
-EACH qword ptr [rip + online]
-call is_staff
-je 2f
-SAY me, console, at line_text, big 0
-2: ENDEACH
+call staff_hear
 TELL player_reported, str [rbx+PLAYER_name]
 1: RET
 END
@@ -553,12 +549,14 @@ END
 FN on_social_button
 KEY button
 jc 1f
-mov rsi, rax
-AT rdi, button_showfriend
-call text_same
+mov al, [rax + 4]
+cmp al, 'f'
 jne 2f
 GO friends_short
-2: GO system_later
+2: cmp al, 'g'
+jne 3f
+GO guild_open
+3: GO system_later
 1: RET
 END
 
@@ -605,9 +603,12 @@ GO rax
 9: RET
 END
 
-CONST
-button_showfriend: .asciz "showfriend"
-
 ZERO
 .balign 4
 friends_wide: .long 0
+FN friend_is
+call tie_find
+jc 1f
+cmp dword ptr [rax + TIE_friend], 3
+1: RET
+END

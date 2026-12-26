@@ -2,7 +2,14 @@
 
 .equ PAGE_SIZE, 0x10000
 .equ PAGE_TAIL, 2048
+.equ HAIL_DELAY, 1000
+.equ PANEL_SIZE, PAGE_SIZE * 2 + 512
 .equ COLUMNS, 8
+
+CONST
+panel_name: .asciz "AssemblyPanel"
+panel_hail: .asciz "hello"
+panel_head: .asciz "{\"active\":true,\"buttonAction\":\"ui\",\"buttonTemplate\":\"AssemblyPanel\",\"buttonState\":0,\"counter\":\001,\"counterMax\":0,\"itemIdIcon\":0,\"name\":\"AssemblyPanel\",\"notification\":0,\"order\":1,\"rcssClass\":\"\",\"text\":\""
 
 FN page_begin
 AT rax, page
@@ -56,8 +63,85 @@ RET
 END
 
 FN page_send
+mov edi, CRASH_DIALOG
+call risk_mark
 SAY me, dialog, at page
 RET
+END
+
+FN panel_put
+call panel_fill
+SAY me, page_show, at panel_name, big 1, at panel
+RET
+END
+
+FN panel_send
+test dword ptr [r15 + PLAYER_panel], PANEL_READY
+jz 2f
+AT rdi, page
+call panel_put
+test dword ptr [r15 + PLAYER_panel], PANEL_OPEN
+jnz 1f
+or dword ptr [r15 + PLAYER_panel], PANEL_OPEN
+SAY me, page, at vault_page
+mov edi, ICON_AWAY
+GO icon_show
+1: RET
+2: GO page_send
+END
+
+FN panel_hello
+and dword ptr [r15 + PLAYER_panel], ~PANEL_OPEN
+AT rdi, panel_hail
+call panel_put
+test dword ptr [r15 + PLAYER_panel], PANEL_READY
+jnz 1f
+AT rdi, panel_hail
+call panel_fill
+SAY me, page_later, big HAIL_DELAY, at panel_name, big 1, at panel
+1: RET
+END
+
+FN panel_fill, rbx
+mov rbx, rdi
+xor dword ptr [r15 + PLAYER_panel], PANEL_TURN
+mov eax, [r15 + PLAYER_panel]
+and eax, PANEL_TURN
+AT rdi, panel
+AT r8, panel + PANEL_SIZE - 1
+FILL panel_head, num rax
+1: mov al, [rbx]
+inc rbx
+cmp al, 32
+jb 3f
+cmp al, 34
+je 2f
+cmp al, 92
+jne 4f
+2: mov byte ptr [rdi], 92
+inc rdi
+4: stosb
+jmp 1b
+3: cmp al, 10
+mov ah, al
+mov al, 'n'
+je 2b
+test ah, ah
+jnz 1b
+mov dword ptr [rdi], 0x7D22
+RET
+END
+
+FN on_panel_ready
+or dword ptr [r15 + PLAYER_panel], PANEL_READY
+GO buzz_show
+END
+
+FN on_panel_closed
+and dword ptr [r15 + PLAYER_panel], ~PANEL_OPEN
+xor edi, edi
+call icon_show
+GO buzz_show
 END
 
 .globl page
@@ -65,3 +149,4 @@ ZERO
 .balign 16
 page: .zero PAGE_SIZE
 page_at: .quad 0
+panel: .zero PANEL_SIZE

@@ -28,6 +28,9 @@ BUTTON friend_add, friend_ask, 1
 BUTTON show_clothes, clothes_open, 1
 BUTTON ignore_player, ignore_flip, 1
 BUTTON report_player, report_send, 1
+BUTTON guild_invite, guild_call, 1
+BUTTON pet_fight, pet_call, 1
+BUTTON surgery, op_on_player, 1
 popup_buttons_end:
 effects:
 EFFECT STATUS_TAPED, player_effect_taped
@@ -63,9 +66,25 @@ AT rax, dlg_other_ignore
 AT rcx, dlg_other_unignore
 cmovc rax, rcx
 SHOW dlg_other, str [rbx+PLAYER_name], num rbp, str rax
+mov rdi, rbx
+call pets_ready
+jc 4f
+mov rdi, r15
+call pets_ready
+jc 4f
+SHOW dlg_other_pet
+4: cmp dword ptr [rbx + PLAYER_guild], 0
+je 3f
+lea rcx, [rbx + PLAYER_guild_name]
+SHOW dlg_other_guild, str rcx
+jmp 2f
+3: cmp dword ptr [r15 + PLAYER_guild_grade], 2
+jb 2f
+SHOW dlg_other_invite
 jmp 2f
 1: call self_page
-2: SHOW dlg_player_end
+2: call op_button
+SHOW dlg_player_end
 GO page_send
 9: RET
 END
@@ -107,7 +126,7 @@ SHOW dlg_self_effect, str rax
 AT rax, effects_end
 cmp rbx, rax
 jb 2b
-RET
+GO buffs_page
 END
 
 FN on_popup, rbx
@@ -383,11 +402,11 @@ jc 9f
 mov ecx, [rip + item_count]
 cmp rax, rcx
 jae 9f
-mov rcx, [r15 + PLAYER_account]
-cmp byte ptr [rcx + ACCOUNT_role], ROLE_DEVELOPER
-jne 9f
 mov ebx, eax
-mov edi, eax
+mov edi, CAN_ITEMS
+call can
+jc 9f
+mov edi, ebx
 AT rax, item_keep
 AT rdx, find_refused
 call item_allowed

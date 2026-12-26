@@ -1,4 +1,5 @@
 #include "core.inc"
+#include "feats.inc"
 #include "tables/table.inc"
 
 .equ GIFT_ROOM, 4
@@ -17,8 +18,25 @@ RET
 END
 
 FN xp_give, rbx, rbp
+push rdi
+xor edi, edi
+call boon_roll
+pop rdi
+mov ecx, 0
+adc cl, 0
+shl edi, cl
+push rdi
+call sub_luck
+pop rdi
+mov ecx, 0
+adc cl, 0
+shl edi, cl
+push rdi
+FEAT F_XP, edi
+pop rdi
 mov rbx, [r15 + PLAYER_account]
 add [rbx + ACCOUNT_xp], edi
+EARN XP, rbx, rdi
 TOUCH rbx
 xor ebp, ebp
 1: movzx eax, word ptr [rbx + ACCOUNT_level]
@@ -32,12 +50,16 @@ mov [rbx + ACCOUNT_xp], ecx
 inc word ptr [rbx + ACCOUNT_level]
 inc ebp
 call level_show
+movzx edi, word ptr [rbx + ACCOUNT_level]
+call mentor_step
 jmp 1b
 2: cmp ecx, eax
 jbe 3f
 mov [rbx + ACCOUNT_xp], eax
 3: test ebp, ebp
 jz 4f
+movzx edi, word ptr [rbx + ACCOUNT_level]
+call buzz_rise
 GO rewards_give
 4: RET
 END
@@ -60,10 +82,10 @@ RET
 movq xmm1, [rip + half_tile]
 addps xmm0, xmm1
 movq rax, xmm0
-SAY world, particle, big LEVEL_PARTICLE, big rax, big 0, big 0
+SAY seen, particle, big LEVEL_PARTICLE, big rax, big 0, big 0
 mov ecx, [r15 + PLAYER_netid]
-SAY world, bubble, big rcx, at line_text, big 0
-SAY world, console, at line_text, big 0
+SAY seen, bubble, big rcx, at line_text, big 0
+SAY seen, console, at line_text, big 0
 RET
 END
 
@@ -85,6 +107,7 @@ AT rcx, level_gems + level_gems_rows * 4
 cmp bp, [rcx]
 jb 2b
 movzx esi, word ptr [rcx + 2]
+EARN GEMS, rbx, rsi
 mov edi, GEM_ITEM
 call bag_change
 AT r12, level_gifts

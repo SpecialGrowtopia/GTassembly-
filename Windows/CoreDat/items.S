@@ -31,9 +31,12 @@
 .set STEP_name, 6
 .set STEP_about, 7
 .set STEP_sound, 8
+.set STEP_tint, 9
 .set STEP_byte_size, 1
 .set STEP_word_size, 2
 .set STEP_long_size, 4
+.set STEP_tint_size, 4
+.set ITEM_tint, 0
 
 CONST
 steps:
@@ -144,6 +147,9 @@ take_word:
 mov ax, [rsi]
 mov [rdi], ax
 jmp take_skip
+take_tint:
+AT rdi, tints
+lea rdi, [rdi + rbp * 4]
 take_long:
 mov eax, [rsi]
 mov [rdi], eax
@@ -373,11 +379,11 @@ END
 CONST
 .balign 4
 step_kinds:
-.irp kind, skip, byte, word, long, text, id, name, about, sound
+.irp kind, skip, byte, word, long, text, id, name, about, sound, tint
 .long take_\kind - step_kinds
 .endr
 
-.globl items, item_count, names, name_total, items_hash, items_size
+.globl tints, items, item_count, names, name_total, items_hash, items_size
 ZERO
 .balign 8
 items: .quad 0
@@ -389,3 +395,4 @@ items_hash: .long 0
 items_packet: .quad 0
 silent_count: .long 0
 silents: .zero SILENT_MOST * 4
+tints: .zero 0x10000 * 4

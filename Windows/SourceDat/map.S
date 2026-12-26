@@ -26,11 +26,11 @@ mov eax, ecx
 stosw
 lea rsi, [r14 + PLACE_name]
 rep movsb
-mov eax, WORLD_WIDE
+mov eax, [r14 + PLACE_wide]
 stosd
-mov eax, WORLD_HIGH
+mov eax, [r14 + PLACE_high]
 stosd
-mov eax, WORLD_TILES
+mov eax, [r14 + PLACE_count]
 stosd
 xor eax, eax
 stosd
@@ -40,6 +40,7 @@ lea rbp, [r14 + PLACE_tiles]
 mov r12, [r14 + PLACE_notes + BUF_data]
 AT r13, kinds
 1: mov rax, [rbp + rbx * 8]
+call tile_shown
 stosq
 bt rax, 49
 jnc 2f
@@ -65,7 +66,7 @@ jmp 3b
 mov rdx, r12
 call tile_extra
 5: inc ebx
-cmp ebx, WORLD_TILES
+cmp ebx, [r14 + PLACE_count]
 jb 1b
 xor eax, eax
 stosq
@@ -92,7 +93,6 @@ movzx eax, byte ptr [rcx + r8]
 and eax, KIND_NUMBER
 cmp eax, 1
 jb 9f
-stosb
 mov rcx, [r14 + PLACE_notes + BUF_data]
 add rcx, [r14 + PLACE_notes + BUF_used]
 cmp rbp, rcx
@@ -100,19 +100,43 @@ jae 1f
 cmp [rbp + NOTE_tile], bx
 je 2f
 1: xor ebp, ebp
-2: xor ecx, ecx
+2: cmp eax, KIND_WIDE
+je 14f
+stosb
+xor ecx, ecx
 cmp al, 2
 jb 3f
 je 5f
 cmp al, 4
 jb 6f
-ja 8f
+mov edx, eax
+cmp al, 8
+je 11f
+cmp al, 9
+ja 12f
 mov eax, [rip + now_s]
 sub eax, [r14 + rbx * 4 + PLACE_stamps]
 cmovs eax, ecx
 stosd
-mov al, [r14 + rbx * 2 + PLACE_values]
+cmp dl, 4
+jne 8f
+11: mov al, [r14 + rbx * 2 + PLACE_values]
 stosb
+jmp 8f
+12: xor eax, eax
+xor r8d, r8d
+test rbp, rbp
+jz 13f
+mov eax, [rbp + VENDNOTE_price]
+movzx r8d, word ptr [rbp + NOTE_body]
+13: xchg eax, r8d
+stosd
+cmp dl, 0x18
+jne 8f
+mov eax, r8d
+stosd
+jmp 8f
+14: call wide_extra
 jmp 8f
 3: cmp r8d, IS_MAIN_DOOR
 jne 4f
@@ -190,8 +214,7 @@ END
 FN head_tile
 mov eax, esi
 xor edx, edx
-mov ecx, WORLD_WIDE
-div ecx
+div dword ptr [r14 + PLACE_wide]
 mov [rdi + HEAD_tile_x], edx
 mov [rdi + HEAD_tile_y], eax
 RET
@@ -204,6 +227,7 @@ call out_begin
 mov esi, ebx
 call head_tile
 mov rax, [r14 + rbx * 8 + PLACE_tiles]
+call tile_shown
 movzx ecx, ax
 mov [rdi + HEAD_id], ecx
 stosq
@@ -238,7 +262,10 @@ FN tile_change
 mov eax, 3
 call out_begin
 mov [rdi + HEAD_id], edx
-call head_mine
+cmp edx, [r15 + PLAYER_planting]
+jne 1f
+mov dword ptr [rdi + HEAD_other], 0x3F800000
+1: call head_mine
 GO post_world
 END
 

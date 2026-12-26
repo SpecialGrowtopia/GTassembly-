@@ -19,25 +19,28 @@ END
 FN around, rdx
 mov eax, esi
 xor edx, edx
-mov ecx, WORLD_WIDE
-div ecx
+div dword ptr [r14 + PLACE_wide]
 lea ecx, [rsi - 1]
 test edx, edx
 jz 1f
 call [rsp]
 jc 5f
 1: lea ecx, [rsi + 1]
-cmp edx, WORLD_WIDE - 1
+inc edx
+cmp edx, [r14 + PLACE_wide]
 je 2f
 call [rsp]
 jc 5f
-2: lea ecx, [rsi - WORLD_WIDE]
+2: mov ecx, esi
+sub ecx, [r14 + PLACE_wide]
 test eax, eax
 jz 3f
 call [rsp]
 jc 5f
-3: lea ecx, [rsi + WORLD_WIDE]
-cmp eax, WORLD_HIGH - 1
+3: mov ecx, esi
+add ecx, [r14 + PLACE_wide]
+inc eax
+cmp eax, [r14 + PLACE_high]
 je 4f
 call [rsp]
 jc 5f
@@ -51,6 +54,13 @@ ITEM_AT rax
 movzx edx, byte ptr [rax + ITEM_kind]
 cmp edx, IS_GATE
 je 2f
+cmp edx, IS_FRIEND_GATE
+je 2f
+cmp edx, IS_VIP
+je 2f
+lea edi, [rdx - 0x68]
+cmp edi, 3
+jb 2f
 cmp byte ptr [rax + ITEM_solid], 1
 jne 1f
 AT rax, kinds
@@ -62,9 +72,25 @@ RET
 RET
 2: test byte ptr [r14 + rcx * 8 + PLACE_tiles + TILE_flags], TILE_PUBLIC
 jnz 1b
+push rdx
 mov edi, ecx
 xor esi, esi
 call tile_can
+pop rdx
+jnc 1b
+cmp edx, IS_VIP
+je 4f
+cmp edx, IS_FRIEND_GATE
+stc
+jne 3f
+mov rdi, [r15 + PLAYER_account]
+mov esi, [r14 + PLACE_owner]
+call friend_is
+3: RET
+4: mov edi, [rsp + 24]
+mov rax, [r15 + PLAYER_account]
+mov esi, [rax + ACCOUNT_id]
+call note_person
 RET
 END
 
@@ -125,12 +151,14 @@ END
 FN body_index
 add ecx, 10
 shr ecx, 5
-mov eax, WORLD_WIDE - 1
+mov eax, [r14 + PLACE_wide]
+dec eax
 cmp ecx, eax
 cmova ecx, eax
 add edx, 15
 shr edx, 5
-mov eax, WORLD_HIGH - 1
+mov eax, [r14 + PLACE_high]
+dec eax
 cmp edx, eax
 cmova edx, eax
 GO tile_index
@@ -145,7 +173,8 @@ GO tile_index
 END
 
 FN tile_index
-imul eax, edx, WORLD_WIDE
+mov eax, [r14 + PLACE_wide]
+imul eax, edx
 add eax, ecx
 RET
 END
@@ -155,8 +184,7 @@ mov r8d, ecx
 mov ebx, edx
 mov eax, edi
 xor edx, edx
-mov ecx, WORLD_WIDE
-div ecx
+div dword ptr [r14 + PLACE_wide]
 sub edx, r8d
 add edx, esi
 sub eax, ebx
@@ -168,17 +196,24 @@ cmp esi, eax
 1: RET
 END
 
-FN is_staff
-mov rax, [r15 + PLAYER_account]
-cmp byte ptr [rax + ACCOUNT_role], ROLE_PLAYER
+FN is_far, rdi
+mov edi, CAN_FAR
+call can
 RET
 END
 
 FN tile_far
-call is_staff
-jne 1f
+push rsi
+call is_far
+pop rsi
+jnc 1f
+push rsi
 call stand_tile
-mov esi, REACH_HAND
+pop rsi
+test [r15 + PLAYER_mods], esi
+setnz sil
+movzx esi, sil
+add esi, REACH_HAND
 GO tile_near
 1: clc
 RET
@@ -186,8 +221,8 @@ END
 
 FN tile_reach, rbx, rbp
 mov ebx, edi
-call is_staff
-jne 1f
+call is_far
+jnc 1f
 test dword ptr [r15 + PLAYER_status], STATUS_GHOST
 jnz 1f
 call body_tile

@@ -1,18 +1,5 @@
 #include "core.inc"
 
-.equ EMOTICONS, 201560520
-
-.macro EMOTICON name, code
-.ascii "(\name)|"
-.byte 0xC0 | (\code) >> 6, 0x80 | ((\code) & 0x3F)
-.ascii "|1&"
-.endm
-
-CONST
-emoticon_text:
-#include "tables/emoticons.inc"
-.byte 0
-
 FN one_of
 mov ecx, [rdi + PLAYER_index]
 xor edi, edi
@@ -21,7 +8,7 @@ RET
 END
 
 FN spawn_enter, rbx, rbp
-SAY me, emoticons, big EMOTICONS, at emoticon_text
+call emotes_send
 mov edi, [r15 + PLAYER_spawn]
 call spot_of
 mov [r15 + PLAYER_place_x], rax
@@ -42,38 +29,39 @@ mov rdi, r15
 call one_of
 mov rbp, rdi
 call look_show
+call panel_hello
 mov rbx, r15
 EACH qword ptr [r14 + LIVE_present]
-call spawn_text
-SAY_TO rbx, spawn, big -1, str rax
+mov rdi, rbx
+call seen_by
+jc 2f
 mov rdi, rbp
-call look_show
-mov rdi, rbp
-call board_show
-ENDEACH
+call spawn_show
+2: ENDEACH
 mov ecx, [r15 + PLAYER_index]
 bts [r14 + LIVE_present], rcx
-call spawn_text
-SAY others, spawn, big -1, str rax
+call witnesses
+xor rax, rbp
+mov rdi, rax
+call spawn_show
+mov rdi, rbp
+call board_show
+call name_look
+push rax
 mov rdi, [r14 + LIVE_present]
 xor rdi, rbp
-mov rbx, rdi
-call look_show
-call name_look
-popcnt rcx, rbx
+call open_count
+mov ecx, eax
+pop rax
 LINE world_player_entered, str rax, num rcx
-SAY others, console, str rax, big 0
+SAY peers, console, str rax, big 0
 mov ecx, [r15 + PLAYER_netid]
-SAY others, bubble, big rcx, at line_text, big 1
+SAY peers, bubble, big rcx, at line_text, big 1
 mov rdi, [r14 + LIVE_present]
-call board_show
-popcnt rax, [r14 + LIVE_present]
+call open_count
 popcnt rcx, [rip + online]
 lea rdx, [r14 + PLACE_name]
 TELL world_entered, str rdx, num rax, num rcx
-lea rdx, [r14 + PLACE_name]
-LINE world_welcome, str rdx
-SAY me, overlay, str rax
 call owner_tell
 call country_send
 call client_of
@@ -82,11 +70,26 @@ cmp byte ptr [rax], 0
 je 1f
 SAY me, features, str rax
 1: mov rbp, r15
-EACH rbx
+EACH qword ptr [r14 + LIVE_present]
+cmp r15, rbp
+je 2f
+mov rdi, rbp
+call seen_by
+jc 2f
 mov ecx, [r15 + PLAYER_netid]
 SAY_TO rbp, name_bubble, big rcx, str [r15+PLAYER_name], big 1
-ENDEACH
+2: ENDEACH
 RET
+END
+
+FN spawn_show, rbx
+mov rbx, rdi
+call spawn_text
+SAY_SET rbx, spawn, big -1, str rax
+mov rdi, rbx
+call look_show
+mov rdi, rbx
+GO board_show
 END
 
 FN owner_tell, rbx
@@ -116,9 +119,9 @@ mov rsi, rax
 mov rdx, [r15 + PLAYER_account]
 xor ecx, ecx
 xor edi, edi
-cmp byte ptr [rdx + ACCOUNT_role], ROLE_STAFF
+cmp byte ptr [rdx + ACCOUNT_role], ROLE_regular_mod
 setae cl
-cmp byte ptr [rdx + ACCOUNT_role], ROLE_DEVELOPER
+cmp byte ptr [rdx + ACCOUNT_role], ROLE_developer
 setae dil
 cvttss2si r8d, [r15 + PLAYER_place_x]
 cvttss2si r9d, [r15 + PLAYER_place_y]

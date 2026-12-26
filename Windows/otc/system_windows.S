@@ -202,7 +202,65 @@ FN on_crash
 mov rdi, [rdi + 8]
 mov rdi, [rdi + 0xF8]
 call log_crash
+call server_again
 mov eax, 1
+RET
+END
+
+CALLBACK on_unwind
+FN on_unwind
+mov ecx, [rdi]
+shr ecx, 30
+cmp ecx, 3
+mov eax, 1
+jne 1f
+mov rdi, [rdx + 0xF8]
+call log_crash
+call server_again
+C GetCurrentProcess
+mov rdi, rax
+mov esi, 3
+C TerminateProcess
+1: RET
+END
+
+.section .xdata, "dr"
+.balign 4
+code_unwind: .byte 9, 0, 0, 0
+.rva cb_on_unwind
+.section .pdata, "dr"
+.balign 4
+.rva code_begin, code_end, code_unwind
+
+FN server_again, rbp
+mov rbp, rsp
+call restart_next
+jc 1f
+C SetEnvironmentVariableA
+sub rsp, 1152
+xor eax, eax
+mov rdi, rsp
+mov ecx, 16
+rep stosq
+mov dword ptr [rsp], 104
+xor edi, edi
+lea rsi, [rsp + 128]
+mov edx, 512
+C GetModuleFileNameW
+lea rdi, [rsp + 128]
+xor esi, esi
+xor edx, edx
+xor ecx, ecx
+xor r8d, r8d
+xor r9d, r9d
+mov rax, rsp
+lea r10, [rsp + 104]
+push r10
+push rax
+push 0
+push 0
+C CreateProcessW
+1: mov rsp, rbp
 RET
 END
 

@@ -29,3 +29,8 @@ TEXT holiday_growth, "`2Together we grow!`` Growtopia for Growth is on."
 TEXT holiday_halloween_button, "`5Something spooky`` is waiting behind the pumpkin button."
 
 TEXT reserved_names, "moderator mod mods administrator admin admins developer dev owner staff helper support server system sistem console official resmi growtopia ubisoft hamumu gtassembly assemblytopia"
+TEXT holiday_easter, "`2Eggs everywhere!`` Easter Week has started."
+TEXT holiday_winter, "`1Bundle up!`` WinterFest is on, and the Growch is watching."
+TEXT holiday_harvest, "`6The moon is full.`` Harvest Festival is here, so check your trees for mooncakes."
+TEXT holiday_turkey, "`6Gobble gobble!`` Happy Thanksgiving to every Growtopian."
+TEXT holiday_war, "`9Splash!`` Balloon Warz is on. Find your team in `wBALLOONWARZ``."

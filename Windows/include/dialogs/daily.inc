@@ -1,0 +1,5 @@
+TEXT dlg_day_on, "add_label|small|`w\001``|left|\nadd_textbox|\003|left|\nadd_smalltext|Ends in \002|left|\nadd_spacer|small|\n"
+TEXT dlg_day_off, "add_label|small|Next: `w\001``|left|\nadd_smalltext|Starts in \002|left|\nadd_spacer|small|\nadd_textbox|Last one: `w\003``|left|\n"
+TEXT dlg_day_rank, "add_textbox|`w\001.`` \002``: \003|left|\n"
+TEXT dlg_day_none, "add_textbox|Nobody scored yet.|left|\n"
+TEXT dlg_day_end, "end_dialog|daily|Close||\n"

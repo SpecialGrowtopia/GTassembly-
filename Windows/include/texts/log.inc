@@ -19,7 +19,7 @@ TEXT cpu_too_old, "This processor is too old. The server needs x86-64-v2 (SSE4.2
 TEXT network_ready, "Players can join at \001, UDP port \002."
 TEXT network_failed, "UDP port \001 can't be opened. Another server may still be running."
 TEXT packet_unsent, "A packet of \001 bytes could not be queued for player slot \002."
-TEXT fault_player, "A packet from player slot \001 caused an error at \002. The player was dropped, the server goes on."
+TEXT fault_player, "A packet from player slot \001 caused an error at \002. The server goes on."
 TEXT fault_other, "An error at \001 was skipped."
 TEXT fault_many, "Too many errors in one minute. The server saves everything and closes."
 TEXT fault_fatal, "FATAL   The server crashed at \001.\n"

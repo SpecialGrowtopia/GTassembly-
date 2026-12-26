@@ -94,6 +94,10 @@ lea rsi, [rdi + LOGIN_name]
 mov ecx, [rdi + LOGIN_name_size]
 mov [rdi + LOGIN_key_size], ecx
 add rdi, LOGIN_key
+GO key_fold
+END
+
+FN key_fold
 5: lodsb
 lea edx, [rax - 'A']
 lea r8d, [rax + 32]

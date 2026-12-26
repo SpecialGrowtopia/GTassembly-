@@ -301,8 +301,10 @@ lea rsp, [rsp + TRADE_SLOTS * 16]
 mov edx, 0
 jc 3f
 call keep_now
+call buzz_swap
 AT rdi, trade_take
 call trade_each
+call key_hand
 AT rsi, trade_done
 xor edx, edx
 GO trade_close

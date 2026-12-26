@@ -38,14 +38,15 @@ mov eax, [rax + LOCKNOTE_flags]
 END
 
 FN lock_rank
-mov eax, RANK_OWNER
 test edi, edi
 jz 1f
-mov rcx, [r15 + PLAYER_account]
-cmp byte ptr [rcx + ACCOUNT_role], ROLE_PLAYER
-jne 1f
-GO lock_place_of
-1: RET
+mov esi, edi
+mov edi, CAN_LOCKS
+call can
+mov edi, esi
+jc lock_place_of
+1: mov eax, RANK_OWNER
+RET
 END
 
 FN lock_place_of, rbx
@@ -67,6 +68,9 @@ setnz al
 END
 
 FN tile_can, rbx, rbp
+cmp r14, [rip + logs_place]
+stc
+je 1f
 mov ebx, esi
 call tile_lock
 mov ebp, eax
@@ -133,7 +137,10 @@ RET
 END
 
 FN build_refuse, rbx
-call tile_lock
+cmp r14, [rip + logs_place]
+jne 1f
+GO place_check
+1: call tile_lock
 mov edi, eax
 call lock_owner_name
 BUBBLE tile_owned_by, str rax

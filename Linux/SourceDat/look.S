@@ -1,19 +1,26 @@
 #include "core.inc"
 #include "tables/table.inc"
 
+.equ VIEW_NORMAL, 0x461C4000
 .equ SKIN_GHOST, -140
+.equ SKIN_BARE, -256
 .equ SLOT_BACK, 6
 .equ BATHTUB, 230
+.equ GILT_TUB, 6158
+.equ SHAMPOO, 3830
+.equ WASH_FINDS, 20
 .equ RED_DYE, 3822
 .equ DYE_STEP, 32
+.equ LOOK_NAME, 192
+.equ OM_MERAH, 16624
 
 CONST
 #include "tables/punches.inc"
+#include "tables/forms.inc"
 name_colors: .asciz "w", "2", "^"
-wing: .asciz "Wing"
 shower: .asciz "/shower"
 
-ROOM look_name, 96
+ROOM look_name, LOOK_NAME
 
 FN name_look
 movzx edi, word ptr [r14 + PLACE_head + WORLDHEAD_lock_tile]
@@ -27,10 +34,19 @@ lea rsi, [rcx + 4]
 cmp eax, RANK_ACCESS
 cmova rcx, rdx
 cmove rcx, rsi
+push rcx
+call role_tag
+pop rcx
 AT rdi, look_name
-lea r8, [rdi + 95]
-FILL name_colored, str rcx, str [r15+PLAYER_name]
-AT rax, look_name
+lea r8, [rdi + LOOK_NAME - 1]
+FILL name_colored, str rax, str rcx, str [r15+PLAYER_name]
+mov rdx, [r15 + PLAYER_account]
+add rdx, ACCOUNT_profile + PROFILE_title
+AT rsi, name_titled
+cmp byte ptr [rdx], 0
+je 2f
+FILL , str rdx
+2: AT rax, look_name
 RET
 END
 
@@ -39,7 +55,7 @@ test r14, r14
 jz 1f
 call name_look
 mov ecx, [r15 + PLAYER_netid]
-SAY world, name_changed, big rcx, str rax
+SAY seen, name_changed, big rcx, str rax
 1: RET
 END
 
@@ -55,7 +71,8 @@ RET
 END
 
 FN look_send
-mov rdi, [r14 + LIVE_present]
+call witnesses
+mov rdi, rax
 GO look_show
 END
 
@@ -66,7 +83,12 @@ mov ebp, [r15 + PLAYER_netid]
 sub rsp, 48
 xor ecx, ecx
 1: movzx eax, word ptr [rbx + rcx * 2 + ACCOUNT_profile + PROFILE_clothes]
-cvtsi2ss xmm0, eax
+test dword ptr [r15 + PLAYER_status], STATUS_BARE
+jz 2f
+cmp ecx, SLOT_BACK
+je 2f
+xor eax, eax
+2: cvtsi2ss xmm0, eax
 movss [rsp + rcx * 4], xmm0
 inc ecx
 cmp ecx, SLOTS_WORN
@@ -80,7 +102,14 @@ mov eax, 0x14
 call out_begin
 mov al, [r15 + PLAYER_punch]
 mov [rdi + HEAD_extra], al
-mov word ptr [rdi + HEAD_less], 0x8080
+mov ecx, 0x8080
+cmp word ptr [rbx + ACCOUNT_profile + PROFILE_clothes + SLOT_BACK * 2], OM_MERAH
+jne 4f
+call is_far
+mov ecx, 0x8480
+mov eax, 0x8B80
+cmovnc ecx, eax
+4: mov [rdi + HEAD_less], cx
 mov [rdi + HEAD_netid], ebp
 mov dword ptr [rdi + HEAD_amount], 0x42FA0000
 mov ecx, [r15 + PLAYER_status]
@@ -91,15 +120,27 @@ mov dword ptr [rdi + HEAD_speed_x], 0x437A0000
 mov dword ptr [rdi + HEAD_speed_y], 0x447A0000
 mov ecx, [rbx + ACCOUNT_profile + PROFILE_hair]
 mov [rdi + HEAD_tile_x], ecx
+call mods_tune
 mov rsi, r12
 GO post
+END
+
+FN view_send
+SAY me, zoom, big rdi, big VIEW_NORMAL, big 1000
+RET
 END
 
 FN skin_now
 mov rax, [r15 + PLAYER_account]
 mov eax, [rax + ACCOUNT_profile + PROFILE_skin]
+mov ecx, [r15 + PLAYER_tone]
+test ecx, ecx
+cmovnz eax, ecx
 mov ecx, SKIN_GHOST
 test dword ptr [r15 + PLAYER_status], STATUS_GHOST
+cmovnz eax, ecx
+mov ecx, SKIN_BARE
+test dword ptr [r15 + PLAYER_status], STATUS_BARE
 cmovnz eax, ecx
 RET
 END
@@ -126,53 +167,76 @@ movzx edi, word ptr [rbx + rbp * 2]
 call punch_of
 jmp 1b
 2: mov [r15 + PLAYER_punch], eax
-and dword ptr [r15 + PLAYER_status], ~STATUS_JUMP
-movzx eax, word ptr [rbx + SLOT_BACK * 2]
-ITEM_NAME rax
-3: mov ecx, [rax]
-inc rax
-cmp ecx, [rip + wing]
-je 4f
-test cl, cl
-jnz 3b
-RET
-4: or dword ptr [r15 + PLAYER_status], STATUS_JUMP
+call mods_count
+movzx edi, word ptr [rbx + SLOT_BACK * 2]
+AT rdx, forms
+mov ecx, forms_rows
+call pair_find
+jc 3f
+or [r15 + PLAYER_status], eax
+3: RET
+END
+
+FN clothes_use, rbx
+mov ebx, edi
+cmp dword ptr [r15 + PLAYER_show], 0
+jne 2f
+mov rsi, [r15 + PLAYER_account]
+call clothes_turn
+jc 1f
+mov edi, eax
+mov esi, ebx
+call clothes_told
+mov edi, CRASH_WEAR
+mov esi, ebx
+call risk_mark
+clc
+1: RET
+2: BUBBLE show_dressed
+stc
 RET
 END
 
-FN clothes_use, rbx, rbp
+FN clothes_turn, rbx, rbp
 mov ebx, edi
-mov rax, rdi
-ITEM_AT rax
-movzx ebp, byte ptr [rax + ITEM_wear]
-cmp ebp, SLOTS_WORN
+mov rbp, rsi
+ITEM_AT rdi
+movzx ecx, byte ptr [rdi + ITEM_wear]
+cmp ecx, SLOTS_WORN
 jae 8f
-mov al, [rax + ITEM_kind]
+lea r8, [rbp + rcx * 2 + ACCOUNT_profile + PROFILE_clothes]
+mov al, [rdi + ITEM_kind]
 cmp al, IS_CLOTHES
 je 1f
 cmp al, IS_ANCES
 jne 8f
-1: mov rcx, [r15 + PLAYER_account]
-lea rbp, [rcx + rbp * 2 + ACCOUNT_profile + PROFILE_clothes]
-xor edi, edi
-cmp [rbp], bx
+1: xor eax, eax
+cmp [r8], bx
 je 2f
-lea rdi, [rcx + ACCOUNT_purse]
+lea rdi, [rbp + ACCOUNT_purse]
 mov esi, ebx
 call purse_find
 jc 9f
-mov edi, ebx
-2: mov [rbp], di
-call look_count
-mov rcx, [r15 + PLAYER_account]
-TOUCH rcx
-mov ecx, [r15 + PLAYER_netid]
-SAY me, equipped, big rcx, big rbx
-call look_send
-9: clc
-RET
+mov eax, ebx
+2: mov [r8], ax
+mov ebx, eax
+TOUCH rbp
+mov eax, ebx
+clc
+9: RET
 8: stc
 RET
+END
+
+FN clothes_told, rbx
+mov ebx, esi
+call look_count
+test r14, r14
+jz 1f
+mov ecx, [r15 + PLAYER_netid]
+SAY me, equipped, big rcx, big rbx
+GO look_send
+1: RET
 END
 
 FN clothes_check, rbx
@@ -206,7 +270,7 @@ TOUCH rcx
 call look_send
 call skin_now
 mov ecx, [r15 + PLAYER_netid]
-SAY world, skin, big rcx, big rax
+SAY seen, skin, big rcx, big rax
 RET
 END
 
@@ -262,7 +326,7 @@ jc 1f
 xor dword ptr [r15 + PLAYER_status], STATUS_GHOST
 call skin_now
 mov ecx, [r15 + PLAYER_netid]
-SAY world, skin, big rcx, big rax
+SAY seen, skin, big rcx, big rax
 GO look_send
 1: RET
 END
@@ -273,7 +337,7 @@ cmp eax, ebx
 jne 2f
 cmp word ptr [rbp], BATHTUB
 je 1f
-cmp word ptr [rbp + TILE_back], BATHTUB
+cmp word ptr [rbp], GILT_TUB
 jne 3f
 1: mov edi, ebx
 xor esi, esi
@@ -281,20 +345,36 @@ call tile_check
 jc 4f
 lea ecx, [r12 * 4 - RED_DYE * 4 + 8]
 mov eax, DYE_STEP
-shl eax, cl
+shl rax, cl
 movd xmm1, eax
 xor eax, DYE_STEP * 0x1010100
 movd xmm2, eax
-mov rcx, [r15 + PLAYER_account]
+cmp r12d, SHAMPOO
+jne 5f
+movaps xmm1, xmm2
+pxor xmm2, xmm2
+5: mov rcx, [r15 + PLAYER_account]
 movd xmm0, [rcx + ACCOUNT_profile + PROFILE_hair]
 paddusb xmm0, xmm1
 psubusb xmm0, xmm2
 movd [rcx + ACCOUNT_profile + PROFILE_hair], xmm0
 TOUCH rcx
 mov ecx, [r15 + PLAYER_netid]
-SAY world, gesture, big rcx, at shower
+SAY seen, gesture, big rcx, at shower
 call look_send
-BUBBLE tile_hair_dyed
+cmp r12d, SHAMPOO
+jne 5f
+mov edi, WASH_FINDS
+call dice
+test eax, eax
+jnz 6f
+mov edi, r12d
+call pull
+call bag_give
+6: BUBBLE hair_washed
+clc
+RET
+5: BUBBLE tile_hair_dyed
 clc
 RET
 2: BUBBLE tile_hair_on_self

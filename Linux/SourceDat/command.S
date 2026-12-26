@@ -23,9 +23,13 @@ stc
 END
 
 FN on_gesture
+mov eax, [rdi]
+mov [r15 + PLAYER_gesture], eax
+mov rax, [rip + now_ms]
+mov [r15 + PLAYER_gesture_at], rax
 mov ecx, [r15 + PLAYER_netid]
-SAY world, gesture, big rcx, str rdi
-RET
+SAY seen, gesture, big rcx, str rdi
+GO board_hear
 END
 
 FN on_news
@@ -75,11 +79,16 @@ RAW raw_line, str rax
 RET
 END
 
-FN on_who, rbx
+FN on_who, rbx, r12
+xor r12d, r12d
 AT rbx, page
 mov rdx, r15
 EACH qword ptr [r14 + LIVE_present]
 push rdx
+mov rdi, rdx
+call seen_by
+jc 3f
+inc r12d
 mov rdi, rbx
 lea r8, [rbx + 100]
 AT rax, page
@@ -95,10 +104,9 @@ je 2f
 push rdx
 mov ecx, [r15 + PLAYER_netid]
 SAY_TO rdx, name_bubble, big rcx, str [r15+PLAYER_name], big 1
-pop rdx
+3: pop rdx
 2: ENDEACH
-popcnt rax, [r14 + LIVE_present]
-LINE who_list, num rax, at page
+LINE who_list, num r12, at page
 RAW raw_line, str rax
 RET
 END

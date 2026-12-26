@@ -30,13 +30,13 @@ END
 FN herald
 call line
 mov ecx, [r15 + PLAYER_netid]
-SAY world, bubble, big rcx, str rax, big 0
+SAY seen, bubble, big rcx, str rax, big 0
 SAY world, console, at line_text, big 0
 RET
 END
 
 FN sound_world
 mov ecx, [r15 + PLAYER_netid]
-SAY world, play_at, big rcx, str rsi
+SAY seen, play_at, big rcx, str rsi
 RET
 END

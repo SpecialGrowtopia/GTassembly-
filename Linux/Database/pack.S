@@ -2,8 +2,6 @@
 #include "queries.inc"
 #include "tables/table.inc"
 
-.equ PLANE_MOST, 2 * WORLD_TILES + WORLD_TILES / 64
-
 CONST
 #include "tables/backpack.inc"
 #include "tables/starter.inc"
@@ -133,7 +131,35 @@ rep movsd
 mov eax, [rbx + ACCOUNT_id]
 stosq
 call record_end
-cmp qword ptr [rbx + ACCOUNT_gift], 0
+call score_pack
+jc 2f
+cmp byte ptr [rbx + ACCOUNT_marked], 0
+je 1f
+mov rdi, rbx
+mov esi, SQL_account_mark
+mov edx, 28 + BAN_REASON
+call record_begin
+jc 2f
+mov rdx, rax
+movzx eax, byte ptr [rbx + ACCOUNT_role]
+mov [rdx], rax
+mov rax, [rbx + ACCOUNT_banned_until]
+mov [rdx + 8], rax
+lea rsi, [rbx + ACCOUNT_ban_reason]
+lea rdi, [rdx + 20]
+xor ecx, ecx
+3: lodsb
+stosb
+inc ecx
+test al, al
+jnz 3b
+dec ecx
+mov [rdx + 16], ecx
+dec rdi
+mov eax, [rbx + ACCOUNT_id]
+stosq
+call record_end
+1: cmp qword ptr [rbx + ACCOUNT_gift], 0
 je 2f
 mov rdi, rbx
 mov esi, SQL_gift_done
@@ -152,8 +178,15 @@ END
 
 FN place_pack, rbx, rbp, r12
 mov rbx, rdi
-mov edx, [rbx + PLACE_notes + BUF_used]
-add edx, 7 * PLANE_MOST + WORLD_DROPS * 16 + 128
+call owed_send
+jc 2f
+mov eax, [rbx + PLACE_count]
+lea edx, [rax + rax]
+shr eax, 6
+add edx, eax
+imul edx, edx, WORLD_PLANES
+add edx, [rbx + PLACE_notes + BUF_used]
+add edx, WORLD_DROPS * 16 + 256
 mov esi, SQL_world_save
 call record_begin
 jc 2f
@@ -168,7 +201,11 @@ stosq
 mov rax, [rbx + PLACE_owned_at]
 stosq
 mov r12, rdi
-mov eax, WORLD_PLANES << 24 | WORLD_HIGH << 16 | WORLD_WIDE << 8 | WORLD_VERSION
+movzx eax, byte ptr [rbx + PLACE_high]
+shl eax, 8
+mov al, [rbx + PLACE_wide]
+shl eax, 8
+or eax, WORLD_PLANES << 24 | WORLD_VERSION
 mov [r12 + 4 + WORLDFILE_version], eax
 mov eax, [rbx + PLACE_drop_count]
 shl eax, 16
@@ -184,7 +221,7 @@ AT rbp, planes
 1: mov esi, [rbp]
 add rsi, rbx
 mov edx, [rbp + 4]
-mov ecx, WORLD_TILES
+mov ecx, [rbx + PLACE_count]
 call plane_pack
 add rbp, 8
 AT rax, planes_end
@@ -215,13 +252,21 @@ mov rbx, rdi
 mov r12, rsi
 cmp edx, WORLDFILE_SIZE
 jb 9f
-cmp dword ptr [r12], WORLD_PLANES << 24 | WORLD_HIGH << 16 | WORLD_WIDE << 8 | WORLD_VERSION
-mov r13b, [r12 + WORLDFILE_planes]
-ja 9f
-mov eax, [r12]
-and eax, 0xffffff
-cmp eax, WORLD_HIGH << 16 | WORLD_WIDE << 8 | WORLD_VERSION
+cmp byte ptr [r12 + WORLDFILE_version], WORLD_VERSION
 jne 9f
+mov r13b, [r12 + WORLDFILE_planes]
+cmp r13b, WORLD_PLANES
+ja 9f
+mov r8d, edx
+movzx esi, byte ptr [r12 + WORLDFILE_wide]
+movzx edx, byte ptr [r12 + WORLDFILE_high]
+lea eax, [rsi - 1]
+cmp eax, WORLD_WIDE
+jae 9f
+lea eax, [rdx - 1]
+cmp eax, WORLD_HIGH
+jae 9f
+call place_size
 movzx eax, word ptr [r12 + WORLDFILE_head_size]
 lea r14, [r12 + rax + WORLDFILE_SIZE]
 mov ecx, [r12 + WORLDFILE_plane_size]
@@ -236,7 +281,7 @@ ja 9f
 mov [rbx + PLACE_drop_count], ecx
 shl ecx, 4
 add rcx, rdi
-lea rsi, [r12 + rdx]
+lea rsi, [r12 + r8]
 cmp rcx, rsi
 jne 9f
 mov rsi, rdi
@@ -250,9 +295,10 @@ mov ecx, WORLDHEAD_SIZE
 cmp eax, ecx
 cmovb ecx, eax
 rep movsb
-cmp word ptr [rbx + PLACE_head + WORLDHEAD_lock_tile], WORLD_TILES
+mov ecx, [rbx + PLACE_count]
+cmp [rbx + PLACE_head + WORLDHEAD_lock_tile], cx
 jae 9f
-cmp word ptr [rbx + PLACE_head + WORLDHEAD_weather_tile], WORLD_TILES
+cmp [rbx + PLACE_head + WORLDHEAD_weather_tile], cx
 jae 9f
 mov rsi, r14
 AT r14, planes
@@ -263,7 +309,7 @@ mov edi, [r14]
 add rdi, rbx
 mov edx, [r14 + 4]
 add r14, 8
-mov ecx, WORLD_TILES
+mov ecx, [rbx + PLACE_count]
 mov r8, rbp
 call plane_unpack
 jnc 1b
@@ -277,7 +323,8 @@ je 4f
 lea rax, [rsi + NOTE_SIZE]
 cmp rdi, rax
 jb 9f
-cmp word ptr [rsi + NOTE_tile], WORLD_TILES
+movzx eax, word ptr [rsi + NOTE_tile]
+cmp eax, [rbx + PLACE_count]
 jae 9f
 movzx eax, word ptr [rsi + NOTE_size]
 cmp eax, NOTE_SIZE
@@ -292,14 +339,17 @@ jmp 9f
 dec eax
 movd xmm1, eax
 pshuflw xmm1, xmm1, 0
-mov eax, WORLD_TILES - 1
+mov eax, [rbx + PLACE_count]
+dec eax
 pinsrw xmm1, eax, 2
 mov eax, 0xffff
 pinsrw xmm1, eax, 3
 punpcklqdq xmm1, xmm1
 pxor xmm0, xmm0
 lea rax, [rbx + PLACE_tiles]
-mov ecx, WORLD_TILES / 2
+mov ecx, [rbx + PLACE_count]
+inc ecx
+shr ecx, 1
 5: movdqu xmm2, [rax]
 psubusw xmm2, xmm1
 por xmm0, xmm2
@@ -347,28 +397,66 @@ RET
 RET
 END
 
+CONST
+note_least: .byte PERSONNOTE_SIZE, DOORNOTE_SIZE, NOTE_SIZE, LOCKNOTE_SIZE, VENDNOTE_SIZE, GOODNOTE_SIZE, SAFENOTE_SIZE, AUTONOTE_SIZE, BIDNOTE_SIZE, OWEDNOTE_SIZE, RACENOTE_SIZE, WONNOTE_SIZE, CAGENOTE_SIZE, BOTNOTE_SIZE
+.equ NOTE_ITEMS, 1 << NOTE_VEND | 1 << NOTE_GOODS | 1 << NOTE_AUTO | 1 << NOTE_BID | 1 << NOTE_OWED | 1 << NOTE_RACE
+
 FN note_check
 movzx ecx, byte ptr [rsi + NOTE_kind]
-cmp ecx, NOTE_LOCK
-ja 2f
-je 1f
+cmp ecx, NOTE_BOT + 1
+jae 1f
+AT r8, note_least
+movzx r8d, byte ptr [r8 + rcx]
+cmp eax, r8d
+jb 1f
+mov r8d, NOTE_ITEMS
+bt r8d, ecx
+jc 2f
 cmp ecx, NOTE_DOOR
-ja 2f
-je 3f
-cmp eax, PERSONNOTE_SIZE
-RET
-1: cmp eax, LOCKNOTE_SIZE
-RET
-2: clc
-RET
-3: cmp eax, DOORNOTE_SIZE
-jb 4f
+clc
+jne 1f
 movzx ecx, byte ptr [rsi + DOORNOTE_label]
 movzx r8d, byte ptr [rsi + DOORNOTE_target]
 add ecx, r8d
 mov r8b, [rsi + DOORNOTE_id]
 lea ecx, [rcx + r8 + DOORNOTE_SIZE]
 cmp eax, ecx
+1: RET
+2: movzx ecx, word ptr [rsi + NOTE_body]
+cmp ecx, [rip + item_count]
+cmc
+RET
+END
+
+FN owed_send, rbx, r14
+mov r14, rdi
+mov rbx, [rdi + PLACE_notes + BUF_data]
+1: mov rax, [r14 + PLACE_notes + BUF_data]
+add rax, [r14 + PLACE_notes + BUF_used]
+cmp rbx, rax
+jae 3f
+cmp byte ptr [rbx + NOTE_kind], NOTE_OWED
+jne 2f
+mov rdi, r14
+mov esi, SQL_gift_add
+mov edx, 24
+call record_begin
+jc 4f
+mov ecx, [rbx + OWEDNOTE_uid]
+mov [rax], rcx
+movzx ecx, word ptr [rbx + OWEDNOTE_item]
+mov [rax + 8], rcx
+movzx ecx, word ptr [rbx + OWEDNOTE_count]
+mov [rax + 16], rcx
+lea rdi, [rax + 24]
+call record_end
+mov rdi, rbx
+call note_cut
+jmp 1b
+2: movzx eax, word ptr [rbx + NOTE_size]
+add rbx, rax
+jmp 1b
+3: clc
 4: RET
 END
 
@@ -420,6 +508,9 @@ mov ecx, eax
 rep movsb
 mov rsi, rdx
 lodsq
+xor ecx, ecx
+cmp rax, role_count
+cmovae eax, ecx
 mov [rbx + ACCOUNT_role], al
 lodsq
 mov [rbx + ACCOUNT_born], rax
@@ -463,11 +554,26 @@ xchg rsi, rdx
 inc rsi
 rep movsb
 mov rsi, rdx
-2: cmp word ptr [rbx + ACCOUNT_profile + PROFILE_rewarded], 0
+2: cmp eax, PROFILE_score
+jg 3f
+mov rdi, rbx
+call score_known
+3: cmp word ptr [rbx + ACCOUNT_profile + PROFILE_rewarded], 0
 jne 1f
 mov ax, [rbx + ACCOUNT_level]
 mov [rbx + ACCOUNT_profile + PROFILE_rewarded], ax
 1: call row_blob
+push rax
+push rdx
+lodsq
+mov [rbx + ACCOUNT_banned_until], rax
+lodsd
+mov ecx, eax
+and ecx, BAN_REASON - 1
+lea rdi, [rbx + ACCOUNT_ban_reason]
+rep movsb
+pop rdx
+pop rax
 mov ecx, BAG_START
 lea ebp, [rax - 4]
 lea r12, [rdx + 4]

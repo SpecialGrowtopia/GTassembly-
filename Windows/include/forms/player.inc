@@ -1,5 +1,6 @@
 TEXT spawn_form, "spawn|avatar\nnetID|\001\nuserID|\002\ncolrect|0|0|20|30\nposXY|\003|\004\nname|\005\ncountry|\006\ninvis|0\nmstate|\007\nsmstate|\010\nonlineID|\n"
 TEXT spawn_mine, "\001type|local\n"
-TEXT name_colored, "`\001\002``"
+TEXT name_colored, "\001`\002\003``"
+TEXT name_titled, " `5\001``"
 TEXT country_best, "\001|maxLevel"
 TEXT billboard_form, "\001,\002"

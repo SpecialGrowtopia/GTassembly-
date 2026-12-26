@@ -1,0 +1,21 @@
+STAT subscribed
+STAT renamed
+STAT cursed
+STAT jim_day
+STAT tv_day
+STAT tv_used
+STAT tasks
+STAT sub_until
+STAT sub_tier
+STAT sub_day
+STAT mentor
+STAT students
+STAT student_day
+STAT star_fuel
+STAT star_at
+STAT star_owed
+STAT star_won
+STAT pets, 4
+STAT day
+STAT day_points
+STAT ecos
