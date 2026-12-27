@@ -62,6 +62,24 @@ GO rax
 1: RET
 END
 
+FN page_poke
+mov eax, [rip + now_ms]
+mov ecx, eax
+or ecx, 255
+sub ecx, [r14 + rbx * 4 + LIVE_hits]
+cmp ecx, 6000
+jb 1f
+xor al, al
+mov [r14 + rbx * 4 + LIVE_hits], eax
+mov edi, ebx
+call tile_wrench
+1: mov edi, ebx
+mov esi, TO_BREAK
+call tile_can
+cmc
+RET
+END
+
 FN play_reset
 lea rdi, [r15 + PLAYER_quest_has]
 mov ecx, (PLAYER_play_end - PLAYER_quest_has) / 4
@@ -70,11 +88,15 @@ rep stosd
 RET
 END
 
-FN relic_take
-mov edi, r12d
+FN relic_is
 AT rdx, relics
 mov ecx, relics_rows
-call pair_find
+GO pair_find
+END
+
+FN relic_take
+mov edi, r12d
+call relic_is
 test [r15 + PLAYER_quest_has], eax
 jnz 1f
 mov edi, eax
@@ -102,9 +124,10 @@ clc
 1: RET
 END
 
-FN quest_turn, rbx, rbp
+FN quest_turn, rbx, rbp, r12
 xor [r15 + PLAYER_quest_has], edi
 mov ebp, edi
+mov r12d, ebx
 AT rbx, veils
 1: movzx eax, word ptr [rbx]
 test eax, ebp
@@ -119,7 +142,9 @@ call veil_show
 AT rax, veils_end
 cmp rbx, rax
 jb 1b
-RET
+mov edi, ebp
+mov esi, r12d
+GO relics_show
 END
 
 FN veil_show, rbx, rbp, r12, r13
@@ -141,8 +166,12 @@ RET
 END
 
 FN quest_stop
-and dword ptr [r15 + PLAYER_quest_lives], 0
-and dword ptr [r15 + PLAYER_quest_tile], 0
+xor eax, eax
+xchg eax, [r15 + PLAYER_quest_lives]
+test eax, eax
+jz 1f
+call lives_show
+1: and dword ptr [r15 + PLAYER_quest_tile], 0
 and qword ptr [r15 + PLAYER_quest_end], 0
 mov edi, [r15 + PLAYER_quest_has]
 GO quest_turn
@@ -167,6 +196,9 @@ RET
 END
 
 FN begin_tread, rbp
+lea eax, [rbx + 1]
+cmp [r15 + PLAYER_quest_tile], eax
+je 3f
 call quest_stop
 lea eax, [rbx + 1]
 mov [r15 + PLAYER_quest_tile], eax
@@ -176,6 +208,7 @@ call begin_note
 mov rbp, rax
 movzx eax, byte ptr [rbp + QUEST_lives]
 mov [r15 + PLAYER_quest_lives], eax
+call lives_show
 movzx eax, word ptr [rbp + QUEST_seconds]
 test eax, eax
 jz 1f
@@ -257,10 +290,14 @@ BUBBLE robber_took
 END
 
 FN start_tread
+cmp qword ptr [r15 + PLAYER_quest_race], 0
+jne 2f
 mov rax, [rip + now_ms]
 mov [r15 + PLAYER_quest_race], rax
+mov ecx, [r15 + PLAYER_netid]
+SAY seen, race_on, big rcx
 BUBBLE lap_go
-RET
+2: RET
 END
 
 FN end_tread
@@ -270,14 +307,25 @@ test rax, rax
 jz 1f
 call since
 TELL_WORLD lap_done, str [r15+PLAYER_name], num rax, num rdx
+call race_stop
 call main_door
 mov [r15 + PLAYER_spawn], eax
 1: RET
 END
 
+FN race_stop
+mov ecx, [r15 + PLAYER_netid]
+SAY seen, race_off, big rcx
+1: RET
+END
+
 FN play_died
-and qword ptr [r15 + PLAYER_quest_race], 0
-mov edi, [r15 + PLAYER_quest_has]
+xor eax, eax
+xchg rax, [r15 + PLAYER_quest_race]
+test rax, rax
+jz 4f
+call race_stop
+4: mov edi, [r15 + PLAYER_quest_has]
 and edi, RELIC_GOBLET
 jz 1f
 call quest_turn
@@ -285,8 +333,10 @@ BUBBLE goblet_broke
 1: cmp dword ptr [r15 + PLAYER_quest_lives], 0
 je 2f
 dec dword ptr [r15 + PLAYER_quest_lives]
+call lives_show
 mov eax, [r15 + PLAYER_quest_lives]
 AT rsi, quest_over
+test eax, eax
 jnz 3f
 GO quest_fail
 3: TELL quest_lives, num rax
@@ -637,9 +687,10 @@ test dl, dl
 jnz 2b
 call quest_turn
 cmp byte ptr [rip + door_text], 0
+mov dword ptr [rip + door_noise], 0
 je 3f
 GO door_go
 3: mov edi, [r15 + PLAYER_spawn]
-GO place_at
+GO door_in
 9: RET
 END

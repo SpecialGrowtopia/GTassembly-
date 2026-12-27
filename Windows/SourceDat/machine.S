@@ -260,6 +260,7 @@ mov ecx, edi
 ITEM_NAME rcx
 LINE tile_rare_prize, str [r15+PLAYER_name], str rcx
 SAY all, console, str rax, big 0
+HEAR seen, double_chance
 1: RET
 END
 
@@ -309,6 +310,7 @@ call tile_send
 pop rdi
 call rare_tell
 FEAT F_PROVIDER
+FX harvest
 mov edi, 1
 call xp_give
 clc
@@ -416,11 +418,14 @@ mov al, [r13 + ITEM_kind]
 AT rcx, kinds
 test byte ptr [rcx + rax], KIND_SWITCH
 jz 1f
+mov edi, r12d
+call relic_is
+jnc 8f
 xor word ptr [rbp + TILE_flags], TILE_ON
 TOUCH r14
 cmp word ptr [r13 + ITEM_mods], 0
 je 8f
-call jams_count
+call jam_flip
 jmp 8f
 1: call sky_kind
 jne 2f
@@ -478,6 +483,26 @@ SAY world, console_later, big WHEEL_DELAY, at line_text, big 0
 RET
 END
 
+FN slot_spin, rbx
+mov dil, RATE_chat
+call rate_take
+jc 1f
+mov edi, 10
+call dice
+AT rsi, tile_slot_lost
+AT rbx, sound_slot_lost
+test eax, eax
+jnz 2f
+AT rsi, tile_slot_won
+AT rbx, sound_slot_won
+2: LINE , str [r15+PLAYER_name]
+mov ecx, [r15 + PLAYER_netid]
+SAY seen, bubble_later, big WHEEL_DELAY, big rcx, str rax, big 0
+CALL_WITH send_text_world, raw_sound_late, str rbx, num WHEEL_DELAY
+1: xor eax, eax
+RET
+END
+
 FN sky_find
 AT rdx, skies
 mov ecx, skies_rows
@@ -514,6 +539,7 @@ jmp 3f
 2: call sky_clear
 3: mov edi, ebx
 call tile_send
+GO sky_renew
 9: RET
 END
 

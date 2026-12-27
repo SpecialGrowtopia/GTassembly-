@@ -1,11 +1,11 @@
-.equ NPC_FULL, 0
 .equ NPC_DELETE, 1
 .equ NPC_ADD, 2
 .equ NPC_MOVE, 3
 .equ NPC_SUCKED, 4
-.equ NPC_BURP, 5
+.equ NPC_PLACE, 6
 .equ NPC_DIE, 7
 .equ NPC_OUCH, 9
+.equ MONSTER, 21
 
 STRUCT GHOST
 F type, 1

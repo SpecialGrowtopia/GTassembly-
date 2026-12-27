@@ -205,7 +205,7 @@ jae 2f
 and dword ptr [rsi + HEAD_length], 0
 2: movups xmm0, [rsi + HEAD_x]
 call finite
-jnz 9b
+jnz 5f
 test byte ptr [rbx + PACK_needs], NEED_TILE
 jz 3f
 mov eax, [rsi + HEAD_tile_x]
@@ -236,6 +236,8 @@ jc 9b
 FOLLOW rbx
 call guarded
 RET
+5: mov edi, CHEAT_number
+GO suspect
 END
 
 FN finite
@@ -339,7 +341,52 @@ inc dword ptr [rip + stranger_count]
 5: RET
 END
 
+pickers: .asciz "put"
+.asciz "item"
+.asciz "stock"
+.asciz "target"
+.asciz "cloth"
+.asciz "feed"
+.asciz "cmd"
+.asciz "mascot"
+.asciz "billboard_item"
+.asciz "s0"
+.asciz "s1"
+.asciz "s2"
+.byte 0
+
+FN choice_note, rbx
+KEY button
+jnc 4f
+AT rbx, pickers
+1: mov rsi, rbx
+call key_number
+jnc 3f
+2: inc rbx
+cmp byte ptr [rbx - 1], 0
+jne 2b
+cmp byte ptr [rbx], 0
+jne 1b
+4: RET
+3: mov [r15 + PLAYER_chosen], eax
+mov rax, [rip + now_ms]
+mov [r15 + PLAYER_chose_at], rax
+RET
+END
+
+FN just_chosen
+cmp eax, [r15 + PLAYER_chosen]
+jne 1f
+mov rcx, [rip + now_ms]
+sub rcx, [r15 + PLAYER_chose_at]
+cmp rcx, 250
+sbb ecx, ecx
+inc ecx
+1: RET
+END
+
 FN on_dialog, rbx, rbp
+call choice_note
 KEY dialog_name
 jc 9f
 mov rsi, rax

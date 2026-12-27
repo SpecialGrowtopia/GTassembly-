@@ -26,3 +26,5 @@ FEED 5530, feed_port
 FEED 10924, guzzler_feed
 FEED 610, feed_bunny
 FEED 10656, well_feed
+FEED 3354, feed_craft
+FEED 4080, feed_craft

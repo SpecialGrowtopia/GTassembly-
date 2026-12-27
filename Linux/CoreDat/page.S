@@ -9,6 +9,8 @@
 CONST
 panel_name: .asciz "AssemblyPanel"
 panel_hail: .asciz "hello"
+panel_opens: .asciz "audio/dialog_open.wav"
+panel_shuts: .asciz "audio/dialog_close.wav"
 panel_head: .asciz "{\"active\":true,\"buttonAction\":\"ui\",\"buttonTemplate\":\"AssemblyPanel\",\"buttonState\":0,\"counter\":\001,\"counterMax\":0,\"itemIdIcon\":0,\"name\":\"AssemblyPanel\",\"notification\":0,\"order\":1,\"rcssClass\":\"\",\"text\":\""
 
 FN page_begin
@@ -83,15 +85,28 @@ call panel_put
 test dword ptr [r15 + PLAYER_panel], PANEL_OPEN
 jnz 1f
 or dword ptr [r15 + PLAYER_panel], PANEL_OPEN
-SAY me, page, at vault_page
+AT rsi, panel_opens
 mov edi, ICON_AWAY
-GO icon_show
+GO panel_hold
 1: RET
 2: GO page_send
 END
 
+FN panel_hold, rbx
+mov ebx, edi
+RAW raw_sound, str rsi
+mov ecx, [r15 + PLAYER_netid]
+SAY me, freeze, big rcx, big rbx
+mov edi, ebx
+GO icon_show
+END
+
 FN panel_hello
-and dword ptr [r15 + PLAYER_panel], ~PANEL_OPEN
+btr dword ptr [r15 + PLAYER_panel], PANEL_OPEN_BIT
+jnc 2f
+mov ecx, [r15 + PLAYER_netid]
+SAY me, freeze, big rcx, big 0
+2:
 AT rdi, panel_hail
 call panel_put
 test dword ptr [r15 + PLAYER_panel], PANEL_READY
@@ -138,10 +153,12 @@ GO buzz_show
 END
 
 FN on_panel_closed
-and dword ptr [r15 + PLAYER_panel], ~PANEL_OPEN
+btr dword ptr [r15 + PLAYER_panel], PANEL_OPEN_BIT
+jnc 1f
+AT rsi, panel_shuts
 xor edi, edi
-call icon_show
-GO buzz_show
+call panel_hold
+1: GO buzz_show
 END
 
 .globl page

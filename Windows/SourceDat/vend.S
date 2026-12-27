@@ -106,7 +106,9 @@ inc r8d
 1: movzx ecx, word ptr [rbp + VENDNOTE_item]
 mov edx, ecx
 ITEM_NAME rdx
-SHOW dlg_vend_stock, str rdx, num [rbp+VENDNOTE_stock], num rcx, num rax, num r8
+mov r9d, r8d
+xor r9d, 1
+SHOW dlg_vend_stock, str rdx, num [rbp+VENDNOTE_stock], num rcx, num rax, num r8, num r9
 cmp dword ptr [rbp + VENDNOTE_earned], 0
 je 2f
 SHOW dlg_vend_earned, num [rbp+VENDNOTE_earned]
@@ -358,7 +360,16 @@ test dword ptr [rdx + 4], MARKET_CALM
 jz 3f
 shr dword ptr [rdx], 1
 shr dword ptr [rdx + 4], 1
-3: ITEM_NAME rcx
+3: push rax
+push rcx
+mov edi, ecx
+mov esi, r13d
+AT rdx, haul_bought
+mov ecx, eax
+call haul
+pop rcx
+pop rax
+ITEM_NAME rcx
 TELL_WORLD vend_sold, str [r15+PLAYER_name], num r13, str rcx, num rax
 mov edi, ebx
 call tile_send
@@ -428,6 +439,14 @@ jc 9b
 mov r12d, eax
 xor r13d, r13d
 CHECK pack, 1
+CHECK each, 2
+lea eax, [r13 - 1]
+cmp eax, 2
+jb 1f
+mov eax, [rbp + VENDNOTE_price]
+shr eax, 31
+1: xor eax, 1
+mov r13d, eax
 neg r13d
 xor r12d, r13d
 sub r12d, r13d

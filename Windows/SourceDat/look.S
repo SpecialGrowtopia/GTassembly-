@@ -4,6 +4,10 @@
 .equ VIEW_NORMAL, 0x461C4000
 .equ SKIN_GHOST, -140
 .equ SKIN_BARE, -256
+.equ SKIN_CURSED, 0x808080FF
+.equ NO_FACE, 16
+.equ FACELESS, 3774
+.equ SLOT_FACE, 4
 .equ SLOT_BACK, 6
 .equ BATHTUB, 230
 .equ GILT_TUB, 6158
@@ -113,7 +117,13 @@ cmovnc ecx, eax
 mov [rdi + HEAD_netid], ebp
 mov dword ptr [rdi + HEAD_amount], 0x42FA0000
 mov ecx, [r15 + PLAYER_status]
-mov [rdi + HEAD_id], ecx
+cmp word ptr [rbx + ACCOUNT_profile + PROFILE_clothes + SLOT_FACE * 2], FACELESS
+je 6f
+mov eax, [rbx + STAT_cursed]
+cmp [rip + now_s], eax
+jae 5f
+6: or ecx, NO_FACE
+5: mov [rdi + HEAD_id], ecx
 mov dword ptr [rdi + HEAD_x], 0x44960000
 mov dword ptr [rdi + HEAD_y], 0x43480000
 mov dword ptr [rdi + HEAD_speed_x], 0x437A0000
@@ -122,7 +132,9 @@ mov ecx, [rbx + ACCOUNT_profile + PROFILE_hair]
 mov [rdi + HEAD_tile_x], ecx
 call mods_tune
 mov rsi, r12
-GO post
+call post
+mov rsi, r12
+GO ring_look
 END
 
 FN view_send
@@ -131,11 +143,15 @@ RET
 END
 
 FN skin_now
-mov rax, [r15 + PLAYER_account]
-mov eax, [rax + ACCOUNT_profile + PROFILE_skin]
+mov rdx, [r15 + PLAYER_account]
+mov eax, [rdx + ACCOUNT_profile + PROFILE_skin]
 mov ecx, [r15 + PLAYER_tone]
 test ecx, ecx
 cmovnz eax, ecx
+mov ecx, SKIN_CURSED
+mov edx, [rdx + STAT_cursed]
+cmp [rip + now_s], edx
+cmovb eax, ecx
 mov ecx, SKIN_GHOST
 test dword ptr [r15 + PLAYER_status], STATUS_GHOST
 cmovnz eax, ecx
@@ -167,14 +183,18 @@ movzx edi, word ptr [rbx + rbp * 2]
 call punch_of
 jmp 1b
 2: mov [r15 + PLAYER_punch], eax
-call mods_count
-movzx edi, word ptr [rbx + SLOT_BACK * 2]
+GO mods_count
+END
+
+FN form_back
+mov rdx, [r15 + PLAYER_account]
+movzx edi, word ptr [rdx + ACCOUNT_profile + PROFILE_clothes + SLOT_BACK * 2]
 AT rdx, forms
 mov ecx, forms_rows
 call pair_find
-jc 3f
+jc 1f
 or [r15 + PLAYER_status], eax
-3: RET
+1: RET
 END
 
 FN clothes_use, rbx
@@ -235,7 +255,7 @@ test r14, r14
 jz 1f
 mov ecx, [r15 + PLAYER_netid]
 SAY me, equipped, big rcx, big rbx
-GO look_send
+GO dress_send
 1: RET
 END
 
@@ -259,7 +279,7 @@ mov rcx, [r15 + PLAYER_account]
 TOUCH rcx
 test r14, r14
 jz 2f
-GO look_send
+GO dress_send
 2: RET
 END
 

@@ -13,7 +13,7 @@
 .equ BOSS_CELL, 7
 .equ SHOP_CELL, 8
 .equ SKY, 52
-.equ WALL, 10
+.equ WALL, 14856
 .equ CAVE, 15024
 .equ PLANK, 14778
 .equ SPIKE, 15488
@@ -29,8 +29,12 @@
 .equ SHOP, 1
 .equ OVER, 2
 .equ STILL, 0
-.equ CHASE, 1
-.equ SHOOT, 2
+.equ WALK, 1
+.equ FLY, 2
+.equ THINKS, 300
+.equ RESTS, 1200
+.equ STEPS, 8
+.equ DROPS, 250 / 5
 .equ BLOOD, 1
 .equ TOXIC, 2
 .equ PARTY_MOST, 4
@@ -39,6 +43,7 @@
 .equ ENTRY, 5
 .equ LIFE_PRICE, 2
 .equ SCROLLS_MOST, 20
+.equ SCROLL_ITEM, 14730
 .equ SCROLL_EVERY, 2160
 .equ SCROLL_PASS, 1080
 .equ PASS_LASTS, 604800
@@ -46,44 +51,71 @@
 .equ SHOP_LASTS, 60
 .equ FALL_WAITS, 60
 .equ DONE_WAITS, 25
-.equ SWING_MS, 250
+.equ SWING_MS, 150
 .equ WARD_MS, 20000
 .equ AURA_S, 10
 .equ AURA_HEAL, 50
 .equ SPIKE_HURT, 100
 .equ SPECIAL_S, 5
-.equ SEE, 300
 .equ NEAR, 160
+.equ HUNTERS, 2
+.equ HINT_FAR, 288
 .equ BLAST, 96
-.equ SICK, 25
+.equ SICK, 50
 .equ SICK_HURT, 3
 .equ CHEST_SOULS, 50
 .equ BERSERKER, 15750
 .equ RAGE, 250
 .equ STAR_POINTS, 5000
 .equ STARS, 17
+.equ LEAGUE_CHEST, 14736
 .equ PRIZE_PULL, 29070
 .equ WINTER, 33
 .equ WINTER_PULL, 29076
 .equ PUFF, 97
+.equ OUCH, 128
+.equ WEEK, 604800
+.equ SALE_SCROLLS, 5
+.equ SCROLLS_PRICE, 5000
+.equ PASS_PRICE, 50000
+.equ PASS_ITEM, 15144
+.equ BOARD_ROWS_MOST, 20
 .equ BLOCKS, 8
+.equ PLAN_W, CELL_W - 1
+.equ PLAN_H, CELL_H - 1
+.equ PLANS, 5
+.equ BOSS_PLAN, 5
+.equ SHOP_PLAN, 6
 
-.macro FOE name, life, souls, npc, speed, hurt, mode
+.macro FOE name, life, souls, foot, hurt, mode, roam, speed, see, reach, wind
 LINK \name
 .short \life, \souls
-.byte \npc, \speed, \hurt, \mode
+.byte \foot, \hurt, \mode, \roam / 5, \speed / 5, \see / 2, \reach / 2, \wind / 50
 .endm
 .equ FOE_life, 4
 .equ FOE_souls, 6
-.equ FOE_npc, 8
-.equ FOE_speed, 9
-.equ FOE_hurt, 10
-.equ FOE_mode, 11
-.equ FOE_SIZE, 12
+.equ FOE_foot, 8
+.equ FOE_hurt, 9
+.equ FOE_mode, 10
+.equ FOE_roam, 11
+.equ FOE_speed, 12
+.equ FOE_see, 13
+.equ FOE_reach, 14
+.equ FOE_wind, 15
+.equ FOE_SIZE, 16
 
 .macro ARM damage, reach, far, crit, wound, trait
 .short \damage, \reach, \far, \crit, \wound, \trait
 .endm
+
+.macro MARK sign, front, back, state=0
+.byte \sign, \state
+.short \front, \back
+.endm
+.equ MARK_state, 1
+.equ MARK_front, 2
+.equ MARK_back, 4
+.equ MARK_SIZE, 6
 
 .macro POWER item, price, field, amount, most
 .short \item, \price, PLAYER_dg_\field - PLAYER_dg, \amount, \most
@@ -92,8 +124,10 @@ LINK \name
 CONST
 .balign 4
 #include "tables/dungeons.inc"
+#include "tables/rooms.inc"
 
 ROOM dungeon_next, 4
+ROOM dungeon_rows, 16
 
 FN scroll_now, rbx
 mov rcx, [r15 + PLAYER_account]
@@ -126,23 +160,40 @@ END
 FN scroll_take, rbx
 mov ebx, edi
 call scroll_now
-sub [rcx + STAT_scrolls], ebx
+mov esi, [rcx + STAT_scrolls]
+sub esi, ebx
 jns 1f
-add [rcx + STAT_scrolls], ebx
+mov edi, SCROLL_ITEM
+call bag_change
+jnc 1f
 BUBBLE dg_poor, num rbx
 stc
 RET
-1: TOUCH rcx
+1: mov rcx, [r15 + PLAYER_account]
+mov eax, [rcx + STAT_scrolls]
+xor edx, edx
+sub eax, ebx
+cmovs eax, edx
+mov [rcx + STAT_scrolls], eax
+TOUCH rcx
 clc
 RET
 END
 
-FN use_scroll
+FN scroll_count, rbx
 call scroll_now
-inc dword ptr [rcx + STAT_scrolls]
-TOUCH rcx
+mov ebx, [rcx + STAT_scrolls]
+mov esi, SCROLL_ITEM
+call bag_count
+mov ecx, 0
+cmovc eax, ecx
+add eax, ebx
+RET
+END
+
+FN use_scroll
 call dungeon_page
-clc
+stc
 RET
 END
 
@@ -163,12 +214,23 @@ TELL dg_passed
 END
 
 FN league
-mov rax, [r15 + PLAYER_account]
-mov eax, [rax + STAT_dungeon_points]
+mov r8, [r15 + PLAYER_account]
+mov eax, [r8 + STAT_dungeon_points]
 xor edx, edx
 mov ecx, STAR_POINTS
 div ecx
-mov ecx, STARS
+mov ecx, [rip + score_now]
+test ecx, ecx
+jz 1f
+cmp ecx, [r8 + STAT_dungeon_week]
+je 1f
+xchg ecx, [r8 + STAT_dungeon_week]
+neg ecx
+sbb ecx, ecx
+and edx, ecx
+sub [r8 + STAT_dungeon_points], edx
+TOUCH r8
+1: mov ecx, STARS
 cmp eax, ecx
 cmova eax, ecx
 xor edx, edx
@@ -180,6 +242,7 @@ END
 
 FN league_name
 call league
+lea r8d, [rax * 2 + LEAGUE_CHEST]
 AT rcx, leagues
 lea rcx, [rcx + rax * 4]
 FOLLOW rcx
@@ -212,7 +275,44 @@ cmovae eax, ecx
 RET
 END
 
-FN dungeon_make, rbx, rbp, r12, r13, r14
+FN room_make, rbx, rbp, r12, r13
+imul ebx, esi, PLAN_W * PLAN_H
+AT rax, rooms
+add rbx, rax
+mov r12d, edx
+call room_corner
+imul eax, edx, WIDE
+lea eax, [rax + rcx + WIDE + 1]
+mov edx, PLAN_W - 1
+and edx, r12d
+add eax, edx
+lea rbp, [r14 + rax * 8 + PLACE_tiles]
+lea r12d, [r12 * 2 + 1]
+AT r9, marks
+mov r13d, PLAN_H
+1: mov ecx, PLAN_W
+mov rdi, rbp
+2: mov al, [rbx]
+inc rbx
+lea rdx, [r9 - MARK_SIZE]
+3: add rdx, MARK_SIZE
+cmp [rdx], al
+jne 3b
+mov eax, [rdx + MARK_front]
+mov [rdi], eax
+movzx eax, byte ptr [rdx + MARK_state]
+mov [rdi + TILE_flags], ax
+movsxd rax, r12d
+lea rdi, [rdi + rax * 8]
+dec ecx
+jnz 2b
+add rbp, WIDE * 8
+dec r13d
+jnz 1b
+RET
+END
+
+FN dungeon_make, rbx, rbp, r14
 mov r14, rdi
 add rdi, PLACE_tiles
 mov ecx, [r14 + PLACE_count]
@@ -230,72 +330,32 @@ mov r9d, HIGH
 mov esi, WALL
 mov edi, CAVE
 call box
+mov edi, PLANS
+call dice
+mov ebp, eax
 xor ebx, ebx
-1: mov edi, ebx
-call room_corner
-mov ebp, ecx
-mov r12d, edx
-inc ecx
-inc edx
-mov r8d, CELL_W - 1
-mov r9d, CELL_H - 1
-xor esi, esi
-mov edi, KEEP
-call box
-cmp ebx, SHOP_CELL
-je 6f
-mov r13d, 14
-2: mov edi, 20
+1: mov edi, 2
 call dice
-lea ecx, [rbp + rax + 6]
-lea edx, [r12 + r13]
-push rcx
-push rdx
-mov r8d, 6
-mov r9d, 1
-mov esi, PLANK
-mov edi, KEEP
-call box
-mov edi, 8
-call dice
-pop rdx
-pop rcx
-lea ecx, [rbp + rax + 1]
-mov r8d, 5
-mov r9d, 1
-mov esi, PLANK
-mov edi, KEEP
-call box
-sub r13d, 4
-cmp r13d, 5
-ja 2b
-test ebx, ebx
-jz 5f
+neg eax
+mov edi, ebx
+mov esi, ebp
+mov edx, eax
+call room_make
+inc ebp
+cmp ebp, PLANS
+jb 2f
+xor ebp, ebp
+2: inc ebx
 cmp ebx, BOSS_CELL
-je 7f
-mov r13d, 2
-3: mov edi, 20
-call dice
-lea ecx, [rbp + rax + 8]
-lea edx, [r12 + CELL_H - 1]
-mov esi, SPIKE
-call dot
-dec r13d
-jnz 3b
-5: mov edi, 5
-call dice
-lea ecx, [rbp + rax + 27]
-lea edx, [r12 + CELL_H - 1]
-mov esi, CHEST
-call dot
-jmp 7f
-6: lea ecx, [rbp + 16]
-lea edx, [r12 + CELL_H - 1]
-mov esi, KEEPER
-call dot
-7: inc ebx
-cmp ebx, SHOP_CELL
-jbe 1b
+jb 1b
+mov edi, ebx
+mov esi, BOSS_PLAN
+xor edx, edx
+call room_make
+mov edi, SHOP_CELL
+mov esi, SHOP_PLAN
+xor edx, edx
+call room_make
 mov ecx, 2
 mov edx, CELL_H - 1
 mov esi, MAIN_DOOR
@@ -324,10 +384,13 @@ END
 
 FN dungeon_new, rbx
 cmp dword ptr [r15 + PLAYER_dg], 0
+je 1f
+cmp dword ptr [r15 + PLAYER_dg], DONE
 jne 9f
-mov edi, ENTRY
+1: mov edi, ENTRY
 call scroll_take
 jc 9f
+mov dword ptr [r15 + PLAYER_dg], 0
 call shelf_blank
 AT rdi, shelf_key
 mov dword ptr [rdi], 13
@@ -356,7 +419,7 @@ mov [rbx + LIVE_dg_state], eax
 mov dword ptr [rbx + LIVE_dg_party], 1
 mov eax, [r15 + PLAYER_index]
 mov [rbx + LIVE_dg_lead], eax
-mov edi, 6
+mov edi, 5
 call dice
 add eax, FIRST_BOSS
 mov [rbx + LIVE_dg_boss], eax
@@ -447,6 +510,7 @@ END
 
 FN room_start, rbx, rbp, r12
 mov [r14 + LIVE_dg_room], edi
+mov dword ptr [r14 + LIVE_dg_left], 0
 mov ebx, edi
 mov dword ptr [r14 + LIVE_dg_state], FIGHT
 call runners_count
@@ -523,7 +587,12 @@ mov edi, 13
 call dice
 imul eax, eax, WIDE
 lea eax, [rax + rbx + 3 * WIDE]
-RET
+movzx ecx, word ptr [r14 + rax * 8 + PLACE_tiles]
+ITEM_AT rcx
+cmp byte ptr [rcx + ITEM_solid], 1
+jne 1f
+GO room_spot
+1: RET
 END
 
 FN foe_row
@@ -538,10 +607,8 @@ FN foe_new, rbx, rbp
 mov ebp, edi
 call room_spot
 mov esi, eax
-imul edi, ebp, FOE_SIZE
-AT rax, foes
-movzx edi, byte ptr [rax + rdi + FOE_npc]
-call ghost_new
+mov edi, MONSTER
+call ghost_make
 jc 9f
 mov rbx, rax
 mov [rbx + GHOST_owner], bp
@@ -553,8 +620,46 @@ imul eax, [r14 + LIVE_dg_party]
 1: mov [rbx + GHOST_by], eax
 call foe_index
 mov byte ptr [r14 + rax + LIVE_dg_sick], 0
+inc dword ptr [r14 + LIVE_dg_left]
+btr [r14 + LIVE_dg_aim], rax
 add dword ptr [rbx + GHOST_at], 1500
+mov rdi, rbx
+mov esi, NPC_ADD
+call ghost_tell
 clc
+9: RET
+END
+
+FN foe_look
+movzx eax, word ptr [rbx + GHOST_owner]
+lea ecx, [rax + 1]
+mov [rdi + HEAD_tile_x], ecx
+imul eax, eax, FOE_SIZE
+AT rcx, foes
+movzx eax, byte ptr [rcx + rax + FOE_foot]
+mov ecx, 32
+sub ecx, eax
+mov eax, 16
+movd xmm1, eax
+pinsrd xmm1, ecx, 1
+cvtdq2ps xmm1, xmm1
+movq xmm0, [rdi + HEAD_x]
+addps xmm0, xmm1
+movq [rdi + HEAD_x], xmm0
+RET
+END
+
+FN foes_move
+AT rdi, foes_world
+GO worlds_each
+END
+
+FN foes_world
+cmp dword ptr [r14 + LIVE_rule], RULE_DUNGEON
+jne 9f
+cmp dword ptr [r14 + LIVE_haunts], 0
+je 9f
+GO foes_tick
 9: RET
 END
 
@@ -566,7 +671,7 @@ shr eax, 5
 RET
 END
 
-FN foes_tick, rbx, rbp
+FN foes_tick, rbx, rbp, r12
 lea rbx, [r14 + LIVE_ghosts]
 mov ebp, GHOSTS
 1: cmp byte ptr [rbx + GHOST_type], 0
@@ -583,13 +688,21 @@ jmp 5f
 cmp byte ptr [r14 + rax + LIVE_dg_sick], 0
 je 3f
 dec byte ptr [r14 + rax + LIVE_dg_sick]
+test byte ptr [r14 + rax + LIVE_dg_sick], 1
+jz 3f
 mov esi, SICK_HURT
 call foe_harm
 cmp byte ptr [rbx + GHOST_leaves], 0
 jne 5f
 3: mov rdi, rbx
+mov r12, [rbx + GHOST_x]
 call ghost_step
-mov ecx, [rip + now_ms]
+cmp r12, [rbx + GHOST_x]
+je 6f
+mov rdi, rbx
+mov esi, NPC_PLACE
+call ghost_tell
+6: mov ecx, [rip + now_ms]
 sub ecx, [rbx + GHOST_at]
 js 4f
 call foe_think
@@ -696,44 +809,136 @@ mov ecx, ebp
 RET
 END
 
+FN foe_ground
+xor ecx, ecx
+cmp eax, [r14 + PLACE_count]
+cmc
+jc 1f
+movzx ecx, word ptr [r14 + rax * 8 + PLACE_tiles]
+ITEM_AT rcx
+movzx ecx, byte ptr [rcx + ITEM_solid]
+dec ecx
+cmp ecx, 2
+1: RET
+END
+
+FN foe_path, rbx, rbp, r12, r13
+mov r12d, eax
+call foe_spot
+lea ebp, [rax + 16]
+sar ebp, 5
+add edx, 16
+sar edx, 5
+imul edx, edx, WIDE
+mov ebx, edx
+sub r12d, eax
+mov r13d, 1
+mov ecx, -1
+test r12d, r12d
+cmovs r13d, ecx
+jns 1f
+neg r12d
+1: add r12d, 16
+shr r12d, 5
+mov ecx, STEPS
+cmp r12d, ecx
+cmova r12d, ecx
+lea eax, [rbx + rbp + WIDE]
+call foe_ground
+jc 3f
+2: add ebx, WIDE
+lea eax, [rbx + rbp + WIDE]
+call foe_ground
+jnc 2b
+mov edx, DROPS
+jmp 6f
+3: xor edx, edx
+4: dec r12d
+js 6f
+add ebp, r13d
+lea eax, [rbx + rbp]
+call foe_ground
+jnc 5f
+test ecx, ecx
+jnz 5f
+sub ebp, r13d
+test edx, edx
+jnz 6f
+lea eax, [rbx + rbp - WIDE]
+call foe_ground
+jc 6f
+lea eax, [rbx + rbp - WIDE]
+add eax, r13d
+call foe_ground
+jc 6f
+add ebp, r13d
+sub ebx, WIDE
+jmp 6f
+5: mov edx, 1
+lea eax, [rbx + rbp + WIDE]
+call foe_ground
+jc 4b
+6: mov eax, ebx
+mov ebx, edx
+xor edx, edx
+mov r8d, WIDE
+div r8d
+shl eax, 5
+shl ebp, 5
+movd xmm0, ebp
+pinsrd xmm0, eax, 1
+cvtdq2ps xmm0, xmm0
+movq rax, xmm0
+cmp ebx, DROPS
+RET
+END
+
 FN foe_think, rbp, r12, r13
 call foe_row
 mov rbp, rcx
-mov edi, 600
-call dice
-add eax, 600
-add eax, [rip + now_ms]
+mov eax, [rip + now_ms]
+add eax, THINKS
 mov [rbx + GHOST_at], eax
 call foe_near
 test rax, rax
 jz 9f
 mov r12, rax
 mov r13d, ecx
-cmp byte ptr [rbp + FOE_mode], CHASE
-je 3f
-cmp r13d, SEE * SEE
-ja 2f
+call foe_index
+btr [r14 + LIVE_dg_aim], rax
+jc 5f
+movzx eax, byte ptr [rbp + FOE_reach]
+add eax, eax
+imul eax, eax
+cmp r13d, eax
+ja 1f
 xchg r15, r12
 call sight
+xchg r15, r12
 jc 1f
-mov eax, [rip + now_ms]
-add eax, 2400
+call foe_index
+bts [r14 + LIVE_dg_aim], rax
+movzx eax, byte ptr [rbp + FOE_wind]
+imul eax, eax, 50
+add eax, [rip + now_ms]
 mov [rbx + GHOST_at], eax
-call stand_tile
-mov edi, PUFF
-mov esi, eax
-xor edx, edx
-call particle
-movzx edi, byte ptr [rbp + FOE_hurt]
-call runner_hurt
-mov r15, r12
-RET
-1: xchg r15, r12
-2: cmp byte ptr [rbp + FOE_mode], STILL
+mov rax, [rbx + GHOST_x]
+movzx ecx, byte ptr [rbp + FOE_speed]
+jmp 8f
+1: cmp byte ptr [rbp + FOE_mode], STILL
 je 9f
-3: mov rax, [r12 + PLAYER_place_x]
-cmp r13d, SEE * SEE * 4
-jbe 4f
+movzx eax, byte ptr [rbp + FOE_see]
+add eax, eax
+imul eax, eax
+cmp r13d, eax
+mov rax, [r12 + PLAYER_place_x]
+movzx ecx, byte ptr [rbp + FOE_speed]
+jbe 3f
+cmp dword ptr [r14 + LIVE_dg_left], HUNTERS
+jbe 3f
+mov rax, [rbx + GHOST_to_x]
+cmp rax, [rbx + GHOST_x]
+jne 2f
 call room_spot
 xor edx, edx
 mov ecx, WIDE
@@ -744,14 +949,49 @@ movd xmm0, edx
 pinsrd xmm0, eax, 1
 cvtdq2ps xmm0, xmm0
 movq rax, xmm0
-4: mov [rbx + GHOST_to_x], rax
-movzx eax, byte ptr [rbp + FOE_speed]
-cvtsi2ss xmm0, eax
+2: movzx ecx, byte ptr [rbp + FOE_roam]
+3: cmp byte ptr [rbp + FOE_mode], WALK
+jne 8f
+push rcx
+push rcx
+movq xmm0, rax
+cvttss2si eax, xmm0
+call foe_path
+pop rcx
+pop rcx
+mov edx, DROPS
+cmove ecx, edx
+8: lea ecx, [rcx + rcx * 4]
+shr ecx, 1
+jz 9f
+cvtsi2ss xmm0, ecx
 movss [rbx + GHOST_speed], xmm0
-mov rdi, rbx
-mov esi, NPC_MOVE
-call ghost_tell
+mov [rbx + GHOST_to_x], rax
 9: RET
+5: add dword ptr [rbx + GHOST_at], RESTS - THINKS
+movzx eax, byte ptr [rbp + FOE_reach]
+lea eax, [rax * 2 + 32]
+imul eax, eax
+cmp r13d, eax
+ja 9b
+xchg r15, r12
+mov rax, [rip + now_ms]
+cmp rax, [r15 + PLAYER_ghost_at]
+jb 6f
+call sight
+jc 6f
+mov rax, [rip + now_ms]
+add rax, 1000
+mov [r15 + PLAYER_ghost_at], rax
+call stand_tile
+mov edi, PUFF
+mov esi, eax
+xor edx, edx
+call particle
+movzx edi, byte ptr [rbp + FOE_hurt]
+call runner_hurt
+6: mov r15, r12
+RET
 END
 
 FN foe_touch
@@ -783,7 +1023,7 @@ sub eax, [r15 + PLAYER_dg_ward_at]
 cmp eax, WARD_MS
 jb 1f
 mov [r15 + PLAYER_dg_ward_at], ecx
-NOTICE dg_block
+BUBBLE dg_block
 RET
 1: sub [r15 + PLAYER_dg_hp], edi
 jg runner_told
@@ -807,7 +1047,7 @@ GO dungeon_page
 runner_told: mov eax, [r15 + PLAYER_dg_hp]
 mov ecx, [r15 + PLAYER_dg_max]
 mov edx, [r15 + PLAYER_dg_lives]
-NOTICE dg_life, num rax, num rcx, num rdx
+BUBBLE dg_life, num rax, num rcx, num rdx
 RET
 END
 
@@ -839,6 +1079,8 @@ FN foe_hit, rbx, rbp, r12, r13
 cmp dword ptr [r15 + PLAYER_dg], RUNS
 jne 9f
 mov ebp, edi
+cmp word ptr [r14 + rbp * 8 + PLACE_tiles], CHEST
+je 9f
 mov eax, [r15 + PLAYER_dg_arm]
 imul eax, eax, 12
 AT r12, arms
@@ -860,6 +1102,9 @@ cmp word ptr [r12 + 4], 0
 je 2f
 mov r9d, eax
 mov r10d, ecx
+add eax, 32
+cmp eax, 64
+jb 5f
 call runner_spot
 add eax, 10
 mov ecx, eax
@@ -873,7 +1118,7 @@ sub edx, ecx
 imul edx, r9d
 cmp edx, 0
 jg 3f
-mov ecx, r10d
+5: mov ecx, r10d
 mov rax, [rsp]
 test rax, rax
 jz 2f
@@ -1011,6 +1256,8 @@ END
 
 FN foe_tile
 call foe_spot
+add eax, 16
+add edx, 16
 sar eax, 5
 sar edx, 5
 imul edx, edx, WIDE
@@ -1021,9 +1268,11 @@ END
 FN foe_harm, rbp, r12
 sub [rbx + GHOST_by], esi
 jle 2f
-mov rdi, rbx
-mov esi, NPC_OUCH
-call ghost_tell
+call foe_tile
+mov edi, OUCH
+mov esi, eax
+xor edx, edx
+call particle
 cmp word ptr [rbx + GHOST_owner], FIRST_BOSS
 jb 9f
 call foe_row
@@ -1031,15 +1280,21 @@ movzx r12d, word ptr [rcx + FOE_life]
 imul r12d, [r14 + LIVE_dg_party]
 FOLLOW rcx
 mov ecx, [rbx + GHOST_by]
-NOTICE dg_foe, str rax, num rcx, num r12
+BUBBLE dg_foe, str rax, num rcx, num r12
 shr r12d, 1
 cmp [rbx + GHOST_by], r12d
 ja 9f
 call loose_fall
 9: RET
-2: mov rdi, rbx
+2: call foe_tile
+mov edi, PUFF
+mov esi, eax
+xor edx, edx
+call particle
+mov rdi, rbx
 mov esi, NPC_DIE
 call ghost_leave
+dec dword ptr [r14 + LIVE_dg_left]
 call foe_row
 movzx ebp, word ptr [rcx + FOE_souls]
 mov edi, ebp
@@ -1076,7 +1331,8 @@ div ecx
 add [r15 + PLAYER_dg_souls], eax
 add [r15 + PLAYER_dg_got], eax
 mov eax, [r15 + PLAYER_dg_souls]
-NOTICE dg_souls_now, num rax
+mov ecx, [r14 + LIVE_dg_left]
+BUBBLE dg_souls_now, num rax, num rcx
 1: ENDEACH
 9: RET
 END
@@ -1144,16 +1400,9 @@ call foe_way
 cmp ecx, NEAR * NEAR
 ja 4f
 cmp ebp, B_DIAMOND
-jne 6f
+jne 4f
 mov edi, 80
 call runner_hurt
-jmp 5f
-6: cmp ebp, B_GOLEM
-jne 4f
-mov ecx, [r15 + PLAYER_netid]
-SAY me, freeze, big rcx, big 2
-mov ecx, [r15 + PLAYER_netid]
-SAY me, freeze_later, big rcx, big 1500, big 0
 jmp 5f
 4: cmp ebp, B_BALL
 jne 5f
@@ -1196,6 +1445,48 @@ jmp 5f
 call on_quit_to_exit
 5: ENDEACH
 RET
+END
+
+FN foe_hint, rbx, rbp, r12, r13
+lea rbx, [r14 + LIVE_ghosts]
+mov r13d, GHOSTS
+xor r12d, r12d
+mov ebp, 0x7FFFFFFF
+1: cmp byte ptr [rbx + GHOST_type], 0
+je 2f
+cmp byte ptr [rbx + GHOST_leaves], 0
+jne 2f
+call foe_way
+cmp ecx, ebp
+jae 2f
+mov ebp, ecx
+mov r12, rbx
+2: add rbx, GHOST_SIZE
+dec r13d
+jnz 1b
+test r12, r12
+jz 9f
+cmp ebp, HINT_FAR * HINT_FAR
+jb 9f
+mov rbx, r12
+call foe_way
+AT rsi, dg_east
+AT rcx, dg_west
+AT r9, dg_down
+AT r8, dg_up
+mov r10d, eax
+neg r10d
+cmovg rcx, rsi
+cmovs r10d, eax
+mov eax, edx
+neg eax
+cmovg r8, r9
+cmovs eax, edx
+shr eax, 5
+shr r10d, 5
+mov edx, [r14 + LIVE_dg_left]
+BUBBLE dg_hint, num rdx, num r10, str rcx, num rax, str r8
+9: RET
 END
 
 FN dungeon_second, rbx, rbp
@@ -1265,7 +1556,18 @@ call run_ends
 4: ENDEACH
 RET
 3: cmp dword ptr [r14 + LIVE_haunts], 0
-jne 9f
+je 10f
+test byte ptr [rip + now_s], 7
+jnz 9f
+cmp dword ptr [r14 + LIVE_dg_left], HUNTERS
+ja 9f
+EACH qword ptr [r14 + LIVE_present]
+cmp dword ptr [r15 + PLAYER_dg], RUNS
+jne 11f
+call foe_hint
+11: ENDEACH
+RET
+10:
 EACH qword ptr [r14 + LIVE_present]
 cmp dword ptr [r15 + PLAYER_dg], RUNS
 jne 6f
@@ -1384,10 +1686,11 @@ call league_name
 mov rcx, [r15 + PLAYER_account]
 mov ecx, [rcx + STAT_dungeon_points]
 movsxd r12, r12d
-SHOW dlg_dg_rank, str rax, num rdx, num rcx, num r12
+SHOW dlg_dg_rank, str rax, num rdx, num rcx, num r12, num r8
 call page_send
 test ebx, ebx
-jz 9f
+jz 8f
+HEAR me, success
 FEAT F_RUN, 1, 9
 mov rcx, [r15 + PLAYER_account]
 mov eax, [rip + now_s]
@@ -1398,6 +1701,8 @@ jb 9f
 2: call run_prize
 call run_prize
 9: RET
+8: HEAR me, loser
+RET
 END
 
 FN run_prize
@@ -1423,69 +1728,174 @@ FN on_dungeon_word
 GO dungeon_page
 END
 
-FN dungeon_page, rbx, rbp
-call scroll_now
-mov ebx, [rcx + STAT_scroll_at]
-call page_begin
+FN dungeon_page, rbx
 cmp dword ptr [r15 + PLAYER_dg], RUNS
-jb 2f
-je 1f
+jb 1f
 cmp dword ptr [r15 + PLAYER_dg], DONE
-je 9f
-mov rcx, [r15 + PLAYER_account]
-mov eax, [rcx + STAT_scrolls]
+jne 3f
+1: GO dungeon_front
+3: call page_begin
+cmp dword ptr [r15 + PLAYER_dg], RUNS
+je 2f
+call scroll_count
 SHOW dlg_dg_fallen, num rax
 jmp 8f
-1: mov eax, [r15 + PLAYER_dg_hp]
+2: mov eax, [r15 + PLAYER_dg_hp]
 mov ecx, [r15 + PLAYER_dg_max]
 mov edx, [r15 + PLAYER_dg_lives]
 mov r8d, [r15 + PLAYER_dg_souls]
 SHOW dlg_dg_run, num rax, num rcx, num rdx, num r8
-jmp 8f
-2: mov rcx, [r15 + PLAYER_account]
-mov edx, SCROLL_EVERY
-mov r8d, SCROLL_PASS
+8: SHOW dlg_dg_end
+GO page_send
+END
+
+FN dungeon_front, rbx, rbp, r12, r13
+call scroll_count
+mov ebx, eax
+call league
+mov ebp, edx
+AT rcx, badges
+lea rcx, [rcx + rax * 4]
+FOLLOW rcx
+mov r12, rax
+mov rcx, [r15 + PLAYER_account]
 mov eax, [rip + now_s]
-cmp eax, [rcx + STAT_dungeon_pass]
-cmovb edx, r8d
-add edx, ebx
+AT r13, dg_no
+xor r8d, r8d
+mov edx, SCROLL_EVERY
+mov r9d, [rcx + STAT_dungeon_pass]
+sub r9d, eax
+jbe 1f
+mov r8d, r9d
+AT r13, dg_yes
+mov edx, SCROLL_PASS
+1: add edx, [rcx + STAT_scroll_at]
 sub edx, eax
-mov eax, edx
-xor edx, edx
-mov r8d, 60
-div r8d
-lea edx, [rax + 1]
-mov eax, [rcx + STAT_scrolls]
-SHOW dlg_dg, num rax, num rdx
-call league_name
-mov rcx, [r15 + PLAYER_account]
-mov ecx, [rcx + STAT_dungeon_points]
-SHOW dlg_dg_league, str rax, num rdx, num rcx
-mov rcx, [r15 + PLAYER_account]
-mov eax, [rcx + STAT_dungeon_pass]
-sub eax, [rip + now_s]
-jbe 3f
-xor edx, edx
-mov ecx, 3600
-div ecx
-inc eax
-SHOW dlg_dg_pass, num rax
-3: SHOW dlg_dg_start
+xor eax, eax
+cmp dword ptr [rcx + STAT_scrolls], SCROLLS_MOST
+cmovae edx, eax
+push r8
+push rdx
+call page_begin
+pop rdx
+pop r8
+SHOW dg_front, num rbx, num rdx, str r13, num r8, num rbp, str r12
+SAY me, screen, at dg_screen, at page
+RET
+END
+
+FN dungeon_party, rbx
+call page_begin
+SHOW dlg_dg_party
 mov rbx, [r15 + PLAYER_account]
 EACH qword ptr [rip + online]
 call dungeon_open
-jc 4f
+jc 1f
 mov rax, [r15 + PLAYER_account]
 mov esi, [rax + ACCOUNT_id]
 mov rdi, rbx
 call friend_is
-jc 4f
+jc 1f
 mov eax, [r15 + PLAYER_index]
 SHOW dlg_dg_join, num rax, str [r15 + PLAYER_name]
-4: ENDEACH
-8: SHOW dlg_dg_end
-call page_send
-9: RET
+1: ENDEACH
+SHOW dlg_dg_end
+GO page_send
+END
+
+FN dungeon_sale
+call page_begin
+call my_purse
+SHOW dlg_dg_sale, big [rdi + PURSE_gems]
+SHOW dlg_dg_end
+GO page_send
+END
+
+FN dungeon_buy, rbx, rbp
+mov ebx, edi
+mov ebp, esi
+AT rsi, dungeon_rows
+mov dword ptr [rsi], GEM_ITEM
+mov [rsi + 4], edx
+mov [rsi + 8], ebx
+mov [rsi + 12], ebp
+mov edx, 2
+call bag_plan
+jnc 2f
+cmp eax, PURSE_SHORT
+je 1f
+BUBBLE tile_bag_full
+RET
+1: LINE store_short_gems, big rcx
+BUBBLE , at line_text
+RET
+2: call bag_take
+AT rsi, dungeon_rows
+mov edx, 2
+call changes_tell
+HEAR me, cash_register
+call gems_send
+call keep_now
+GO dungeon_page
+END
+
+FN dungeon_board, rbx, rbp, r12, r13
+call page_begin
+SHOW dg_board
+call league_name
+mov r12, rax
+mov r13d, edx
+push -1
+push r15
+xor ebp, ebp
+push 0
+push 0
+1: xor ebx, ebx
+xor r10d, r10d
+mov r11, [rsp + 24]
+EACH qword ptr [rip + online]
+mov rax, [r15 + PLAYER_account]
+mov eax, [rax + STAT_dungeon_points]
+shl rax, 8
+mov ecx, [r15 + PLAYER_index]
+xor ecx, 255
+or rax, rcx
+cmp rax, r11
+jae 2f
+cmp rax, r10
+jbe 2f
+mov r10, rax
+mov rbx, r15
+2: ENDEACH
+test rbx, rbx
+jz 5f
+mov [rsp + 24], r10
+inc ebp
+cmp rbx, [rsp + 16]
+jne 3f
+mov [rsp], rbp
+3: cmp ebp, BOARD_ROWS_MOST
+ja 1b
+cmp ebp, 1
+je 4f
+SHOW dg_comma
+4: mov rax, [rbx + PLAYER_account]
+mov eax, [rax + STAT_dungeon_points]
+SHOW dg_place, num rbp, str [rbx + PLAYER_name], num rax
+jmp 1b
+5: pop rbx
+add rsp, 24
+mov eax, [rip + now_s]
+add eax, 3 * 86400
+xor edx, edx
+mov ecx, WEEK
+div ecx
+sub ecx, edx
+mov rax, [r15 + PLAYER_account]
+mov eax, [rax + STAT_dungeon_points]
+SHOW dg_board_end, num rbx, num rax, num rbp, num rcx, str r12, num r13
+SAY me, standings, at page
+RET
 END
 
 FN shop_show, rbx, rbp
@@ -1555,10 +1965,12 @@ sub dword ptr [r15 + PLAYER_dg_max], RAGE
 cmp [r15 + PLAYER_dg_hp], eax
 jbe 4f
 mov [r15 + PLAYER_dg_hp], eax
-4: GO shop_show
+4: HEAR me, object_spawn
+GO shop_show
 7: BUBBLE dg_enough
-RET
+GO shop_show
 8: BUBBLE dg_few_souls
+GO shop_show
 9: RET
 END
 
@@ -1573,9 +1985,18 @@ je 1f
 call number_read
 jc 9f
 mov ebp, eax
-1: cmp ebx, 's'
+1: cmp ebx, 'b'
 jne 2f
-GO dungeon_new
+mov edi, SCROLL_ITEM
+mov esi, SALE_SCROLLS
+mov edx, -SCROLLS_PRICE
+GO dungeon_buy
+2: cmp ebx, 'p'
+jne 2f
+mov edi, PASS_ITEM
+mov esi, 1
+mov edx, -PASS_PRICE
+GO dungeon_buy
 2: cmp ebx, 'j'
 jne 3f
 mov edi, ebp

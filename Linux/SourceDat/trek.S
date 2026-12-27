@@ -138,6 +138,8 @@ add dword ptr [r15 + PLAYER_trek_ends], 60
 FOLLOW rcx
 mov rsi, rax
 TELL
+mov edi, r12d
+call hear_item
 stc
 RET
 END

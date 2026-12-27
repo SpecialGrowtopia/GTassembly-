@@ -11,3 +11,4 @@ WORK 4654, charger_hit
 WORK KIND_ROW + 0x48, worm_hit
 WORK 610, bunny_hit
 WORK 10656, well_hit
+WORK 974, lamp_hit

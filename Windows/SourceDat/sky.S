@@ -3,14 +3,13 @@
 #include "tables/table.inc"
 
 .equ HEATWAVE, 3694
-.equ STUFF, 3832
-.equ WALLPAPER, 5000
 .equ EPOCH, 5958
 .equ EPOCH_FIRST, 38
 .equ INFINITY, 10058
 .equ LOOP_MOST, 10
 .equ MINUTES_MOST, 1440
 .equ GRAVITY_MOST, 1000
+.equ GRAVITY, 50
 .equ FLAMES, 0x0080FFFF
 
 CONST
@@ -121,6 +120,21 @@ GO sky_set
 9: RET
 END
 
+FN sky_rows, rbx, r12, r13
+mov r13, rsi
+xor ebx, ebx
+1: cmp ebx, r12d
+jae 2f
+movzx eax, word ptr [rbp + rbx * 2 + SKYNOTE_items]
+mov ecx, eax
+ITEM_NAME rax
+mov rsi, r13
+SHOW , num rbx, str rax, num rcx
+inc ebx
+jmp 1b
+2: RET
+END
+
 FN sky_page, rbp, r12
 movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
 movzx ebp, word ptr [r14 + rbx * 2 + PLACE_values]
@@ -138,18 +152,27 @@ call sky_note
 jc 7f
 mov rbp, rax
 movzx r12d, word ptr [rbp + SKYNOTE_count]
-6: dec r12d
-js 8f
-movzx eax, word ptr [rbp + r12 * 2 + SKYNOTE_items]
-ITEM_NAME rax
-SHOW dlg_sky_row, num r12, str rax
-jmp 6b
-8: SHOW dlg_sky_loop, num [rbp+SKYNOTE_minutes]
+SHOW dlg_sky_about
+test r12d, r12d
+jz 8f
+AT rsi, dlg_sky_row
+call sky_rows
+movzx eax, word ptr [rbp + SKYNOTE_minutes]
+SHOW dlg_sky_loop, num rax
+SHOW dlg_sky_drop
+SHOW dlg_sky_end
 RET
-7: SHOW dlg_sky_loop, num 10
+7: SHOW dlg_sky_about
+SHOW dlg_sky_loop, num 10
+SHOW dlg_sky_end
 RET
-1: ITEM_NAME rbp
-SHOW dlg_sky_wall, str rbp
+8: movzx eax, word ptr [rbp + SKYNOTE_minutes]
+SHOW dlg_sky_loop, num rax
+SHOW dlg_sky_end
+RET
+1: mov ecx, ebp
+ITEM_NAME rbp
+SHOW dlg_sky_wall, str rbp, num rcx
 RET
 2: test ebp, ebp
 mov eax, FLAMES
@@ -163,10 +186,18 @@ shr eax, 24
 SHOW dlg_sky_heat, num rcx, num rdx, num rax
 RET
 3: test ebp, ebp
-mov eax, 50
+mov eax, GRAVITY
 cmovz r12d, eax
+movsx eax, r12w
+xor r12d, eax
+shr r12d, 16
+mov ecx, r12d
+and ecx, 1
+shr r12d, 1
+and r12d, 1
+mov edx, ebp
 ITEM_NAME rbp
-SHOW dlg_sky_stuff, str rbp, num r12
+SHOW dlg_sky_stuff, str rbp, num rax, num rcx, num r12, num rdx
 RET
 5: mov eax, ebp
 and eax, 1
@@ -214,11 +245,21 @@ call bag_count
 jnc 12f
 cmp [r14 + rbx * 2 + PLACE_values], bp
 jne 9f
-12: mov [r14 + rbx * 2 + PLACE_values], bp
+12: movzx ecx, word ptr [r14 + rbx * 2 + PLACE_values]
+mov [r14 + rbx * 2 + PLACE_values], bp
 cmp r12d, STUFF
 jne 8f
-CLAMP gravity, -GRAVITY_MOST, GRAVITY_MOST
-mov [r14 + rbx * 4 + PLACE_stamps], eax
+test ecx, ecx
+jnz 18f
+mov dword ptr [r14 + rbx * 4 + PLACE_stamps], GRAVITY
+18: CLAMP gravity, -GRAVITY_MOST, GRAVITY_MOST
+jc 8f
+mov ebp, eax
+xor r13d, r13d
+CHECK spin, 1 << 16
+CHECK invert, 2 << 16
+xor ebp, r13d
+mov [r14 + rbx * 4 + PLACE_stamps], ebp
 jmp 8f
 2: CLAMP red, 0, 255
 mov ebp, eax
@@ -229,6 +270,7 @@ CLAMP blue, 0, 255
 shl eax, 16
 or ebp, eax
 shl ebp, 8
+jz 14f
 or ebp, 255
 mov [r14 + rbx * 4 + PLACE_stamps], ebp
 mov word ptr [r14 + rbx * 2 + PLACE_values], 1
@@ -253,9 +295,13 @@ mov dword ptr [rax], 10
 sub rax, NOTE_SIZE
 6: mov rbp, rax
 CLAMP minutes, 1, MINUTES_MOST
+jc 17f
 mov [rbp + SKYNOTE_minutes], ax
+17:
 KEY button
 jc 7f
+cmp byte ptr [rax], 'r'
+je 15f
 cmp byte ptr [rax], 'l'
 jne 7f
 lea rsi, [rax + 1]
@@ -299,15 +345,39 @@ mov edi, eax
 call sky_set
 10: mov edi, ebx
 call tile_saved
+call sky_renew
 call keep_now
-cmp r12d, INFINITY
+cmp r12d, WALLPAPER
+je 9f
+KEYNUM item
+jnc 16f
+KEY button
+jc 9f
+cmp byte ptr [rax], 'l'
 jne 9f
-mov edi, ebx
+16: mov edi, ebx
 GO tile_wrench
+14: BUBBLE sky_black
+RET
+15: TOUCH r14
+call tile_page
+SHOW dlg_sky_which
+AT rsi, dlg_sky_cut
+movzx r12d, word ptr [rbp + SKYNOTE_count]
+call sky_rows
+SHOW dlg_sky_which_end
+GO page_send
 11: BUBBLE sky_wrong
 9: RET
 13: BUBBLE sky_many, num LOOP_MOST
 RET
+END
+
+FN sky_renew
+cmp [r14 + PLACE_head + WORLDHEAD_weather_tile], bx
+jne 1f
+SAY world, sky_changed, big rbx
+1: RET
 END
 
 FN sky_extra
@@ -334,8 +404,12 @@ movzx eax, word ptr [r14 + rbx * 2 + PLACE_values]
 test eax, eax
 jz 1f
 mov [rdi], eax
-mov eax, [r14 + rbx * 4 + PLACE_stamps]
+mov ecx, [r14 + rbx * 4 + PLACE_stamps]
+movsx eax, cx
 mov [rdi + 4], eax
+xor ecx, eax
+shr ecx, 16
+mov [rdi + 8], cl
 1: add rdi, 9
 RET
 END

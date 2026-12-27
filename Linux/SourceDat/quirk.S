@@ -7,7 +7,6 @@
 .equ SPATULA, 9076
 .equ TILE_FLIP, 0x20
 .equ VIRUS, 782
-.equ AURA_NEAR, 96
 .equ CHARM, 6120
 .equ GUARD_HOLDS, 5
 .equ GUARD_RESTS, 300
@@ -163,48 +162,6 @@ cmc
 adc ebp, 0
 ENDEACH
 SHOW dlg_virus, num rbp
-RET
-END
-
-FN aura_tick
-EACH qword ptr [rip + online]
-test r14, r14
-jz 9f
-mov edi, 7102
-call wearing
-jnc 1f
-mov edi, 8516
-call wearing
-jc 9f
-1: mov rdi, r15
-call aura_near
-9:
-ENDEACH
-RET
-END
-
-FN aura_near, rbx, rbp, r12
-mov rbx, rdi
-cvttss2si ebp, [rbx + PLAYER_place_x]
-cvttss2si r12d, [rbx + PLAYER_place_x + 4]
-EACH qword ptr [r14 + LIVE_present]
-cmp r15, rbx
-je 8f
-cvttss2si eax, [r15 + PLAYER_place_x]
-cvttss2si ecx, [r15 + PLAYER_place_x + 4]
-sub eax, ebp
-sub ecx, r12d
-add eax, AURA_NEAR
-add ecx, AURA_NEAR
-cmp eax, AURA_NEAR * 2
-ja 8f
-cmp ecx, AURA_NEAR * 2
-ja 8f
-AT rax, aura_omg
-mov ecx, [r15 + PLAYER_netid]
-SAY seen, gesture, big rcx, str rax
-8:
-ENDEACH
 RET
 END
 

@@ -34,6 +34,8 @@
 .equ BURN_OUT, 12
 .equ BEACH_PULL, 28990
 .equ SHIP_BLAST, 6420
+.equ PROTO_WIDE, 48
+.equ PROTO_HIGH, 11
 .equ HELM, 6428
 .equ FUEL_FULL, 100
 
@@ -44,6 +46,7 @@
 
 CONST
 #include "tables/blasts.inc"
+#include "tables/protostar.inc"
 .globl sound_boom
 sound_boom: .asciz "audio/explode.wav"
 .balign 2
@@ -679,6 +682,44 @@ GO drop_tile
 9: RET
 END
 
+FN tiles_clear
+lea rdi, [r14 + PLACE_tiles]
+mov ecx, [r14 + PLACE_count]
+xor eax, eax
+rep stosq
+RET
+END
+
+FN protostar_make
+call tiles_clear
+mov r9d, [r14 + PLACE_wide]
+mov eax, [r14 + PLACE_high]
+sub eax, PROTO_HIGH
+shr eax, 1
+imul eax, r9d
+sub r9d, PROTO_WIDE
+mov ecx, r9d
+shr ecx, 1
+add eax, ecx
+lea rdi, [r14 + rax * 8 + PLACE_tiles]
+AT rsi, proto_map
+mov r8d, PROTO_HIGH
+1: mov ecx, PROTO_WIDE
+2: lodsb
+AT rdx, proto_keys
+3: cmp [rdx], al
+lea rdx, [rdx + 6]
+jne 3b
+mov eax, [rdx - 4]
+stosq
+dec ecx
+jnz 2b
+lea rdi, [rdi + r9 * 8]
+dec r8d
+jnz 1b
+RET
+END
+
 FN ship_make, rbx, rbp, r12, r13
 sub edi, SHIP_BLAST
 shr edi, 1
@@ -687,10 +728,7 @@ mov eax, 3
 cmovae edi, eax
 imul edi, edi, 18
 push rdi
-lea rdi, [r14 + PLACE_tiles]
-mov ecx, [r14 + PLACE_count]
-xor eax, eax
-rep stosq
+call tiles_clear
 mov edi, 3
 call dice
 imul r12d, eax, 6

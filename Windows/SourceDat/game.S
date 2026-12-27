@@ -137,9 +137,12 @@ clc
 END
 
 FN squad_greet
+call game_rules
+cmp word ptr [rax + RULE_TEAMS * 2], 0
+je 2f
 call squad_team
 BUBBLE game_side, str rax
-mov edi, [r15 + PLAYER_spawn]
+2: mov edi, [r15 + PLAYER_spawn]
 call spawn_tile
 cmp eax, [r15 + PLAYER_spawn]
 je 1f
@@ -228,13 +231,16 @@ add rax, RULE_NAME
 TELL_WORLD game_on, str rax
 call sides_left
 mov [r14 + LIVE_sides], eax
+mov rdi, [r14 + LIVE_present]
+call match_show
 EACH qword ptr [r14 + LIVE_present]
 cmp dword ptr [r15 + PLAYER_squad], 0
 je 2f
 call squad_greet
 2: ENDEACH
 RET
-9: call game_clear
+9: and dword ptr [r14 + LIVE_game], 0
+call game_clear
 BUBBLE game_short
 RET
 END
@@ -260,6 +266,7 @@ RET
 END
 
 FN game_clear
+call match_end
 and dword ptr [r14 + LIVE_game], 0
 EACH qword ptr [r14 + LIVE_present]
 and dword ptr [r15 + PLAYER_squad], 0
@@ -391,7 +398,9 @@ dec ecx
 jz 1f
 add [r14 + rcx * 4 + LIVE_tallies], ebx
 mov ebp, [r14 + rcx * 4 + LIVE_tallies]
-1: call squad_team
+1: mov edi, ebx
+call match_score
+call squad_team
 TELL_WORLD game_scored, str [r15+PLAYER_name], num rbx, str rax, num rbp
 test ebx, ebx
 jle 4f
@@ -401,6 +410,7 @@ call game_reset
 EACH qword ptr [r14 + LIVE_present]
 cmp dword ptr [r15 + PLAYER_squad], 0
 je 2f
+call match_drop
 and dword ptr [r15 + PLAYER_flag], 0
 call squad_down
 2: ENDEACH
@@ -468,6 +478,7 @@ FN squad_out
 cmp dword ptr [r15 + PLAYER_squad], 0
 je 9f
 call flag_drop
+call match_leave
 and dword ptr [r15 + PLAYER_squad], 0
 TELL_WORLD game_out, str [r15+PLAYER_name]
 call sides_left
@@ -508,8 +519,11 @@ END
 FN flag_drop, rbx, rbp, r12
 xor r12d, r12d
 xchg r12d, [r15 + PLAYER_flag]
-test r12d, r12d
-jz 9f
+lea eax, [r12 - 1]
+cmp eax, [r14 + PLACE_count]
+jae 9f
+xor edx, edx
+call match_drop
 movzx eax, word ptr [r14 + r12 * 2 + PLACE_values - 2]
 call team_name
 TELL_WORLD game_dropped, str [r15+PLAYER_name], str rax
@@ -557,17 +571,25 @@ je 1f
 cmp eax, EGG
 je 1f
 mov eax, [r14 + rbx * 4 + PLACE_stamps]
+lea ecx, [rax - 1]
+cmp ecx, [r14 + PLACE_count]
+jae 3f
 mov [r15 + PLAYER_flag], eax
+call match_carry
 call tile_gone
 jmp 2f
 1: lea eax, [rbx + 1]
 mov [r15 + PLAYER_flag], eax
+mov esi, ebx
+call match_take
 add word ptr [rbp], 2
 mov edi, ebx
 call tile_saved
 2: pop rax
 TELL_WORLD game_took, str [r15+PLAYER_name], str rax
 9: RET
+3: pop rax
+GO tile_gone
 END
 
 FN goal_tread
@@ -579,6 +601,8 @@ xor eax, eax
 xchg eax, [r15 + PLAYER_flag]
 test eax, eax
 jz 1f
+mov edx, 1
+call match_drop
 mov edi, RULE_FLAG
 call squad_score
 cmp dword ptr [r15 + PLAYER_squad], 0
@@ -715,12 +739,24 @@ jc 1f
 call squad_pick
 jc 1f
 call squad_join
+call match_join
+mov eax, [r15 + PLAYER_index]
+xor edi, edi
+bts rdi, rax
+call match_show
 GO squad_greet
-1: RET
+1: mov eax, [r15 + PLAYER_index]
+xor edi, edi
+bts rdi, rax
+GO match_show
 END
 
 FN team_extra
 mov al, [r14 + rbx * 2 + PLACE_values]
+sub al, 1
+jnc 1f
+mov al, 4
+1:
 stosb
 RET
 END

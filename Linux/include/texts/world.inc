@@ -15,6 +15,8 @@ TEXT world_owned_by, "World ini milik `w\001``."
 
 TEXT world_door_label, "EXIT"
 TEXT world_door_locked, "`4Locked!`` This door is not open to everyone."
+TEXT pass_none, "`4Locked!`` Nobody set a password for this door yet."
+TEXT pass_wrong, "`4Wrong password.`` The door stays shut."
 
 TEXT menu_popular, "`9Paling Ramai``"
 TEXT menu_owned, "`2World Punyamu``"

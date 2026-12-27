@@ -16,6 +16,7 @@
 .equ SPARED_IN, 10
 .equ PRIZE_IN, 2
 .equ SYNTH_XP, 25
+.equ BUBBLES, 237
 
 CONST
 .balign 2
@@ -238,7 +239,15 @@ jz 52f
 51: mov edi, r13d
 or esi, -1
 call bag_change
-52: mov ebp, TANKS
+52: mov esi, r13d
+call bag_count
+mov ecx, 0
+cmovc eax, ecx
+mov ecx, r12d
+ITEM_NAME rcx
+ITEM_NAME r13
+BUBBLE synth_used, str rcx, str r13, num rax
+mov ebp, TANKS
 xor r13d, r13d
 53: AT rcx, synth_now
 movzx ecx, byte ptr [rcx + rbp - 1]
@@ -257,6 +266,10 @@ je 54f
 mov [r14 + r12 * 2 + PLACE_values], dx
 mov edi, r12d
 call tile_send
+mov edi, BUBBLES
+mov esi, r12d
+xor edx, edx
+call particle
 54: dec ebp
 jnz 53b
 TOUCH r14

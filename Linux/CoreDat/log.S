@@ -3,6 +3,7 @@
 .equ LOG_QUEUE, 512
 .equ LOG_ROOM, 2048
 .equ LOG_STAMP, 16
+.equ LOG_MOST, 32 << 20
 
 INBOX log_inbox, LOG_QUEUE
 WORKER log_worker, log_inbox, log_open, log_idle, 0
@@ -67,6 +68,12 @@ mov esi, O_APPEND_LOG
 mov edx, 0x180
 C open
 mov [rip + log_file], eax
+mov edi, eax
+xor esi, esi
+mov edx, 2
+C lseek
+cdqe
+mov [rip + log_bytes], rax
 clc
 RET
 END
@@ -147,10 +154,25 @@ js 4f
 AT rsi, log_line
 mov rdx, rbp
 C write
+add [rip + log_bytes], rbp
+cmp qword ptr [rip + log_bytes], LOG_MOST
+jl 4f
+call log_turn
 4: mov rdi, rbx
 C free
 stc
 RET
+END
+
+FN log_turn
+mov edi, [rip + log_file]
+C close
+AT rdi, log_older
+C remove
+AT rdi, log_name
+AT rsi, log_older
+C rename
+GO log_open
 END
 
 FN log_crash, rbx, rbp
@@ -188,6 +210,7 @@ END
 
 CONST
 log_name: .asciz "server.log"
+log_older: .asciz "server.old.log"
 hex: .ascii "0123456789abcdef"
 .balign 8
 log_levels: .ascii "DEBUG   INFO    WARN    ERROR   "
@@ -197,4 +220,6 @@ ZERO
 log_line: .zero 64 + LOG_ROOM * 4
 log_crashed: .zero LOG_STAMP
 log_file: .long 0
+.balign 8
+log_bytes: .quad 0
 log_lost: .long 0

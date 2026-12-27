@@ -1,0 +1,10 @@
+WAV achievement, aibellharp, airy01, already_used, baa, balloon, barf, beep, belch1, belch2
+WAV belch3, bell, bigboom, bleep_fail, blip_lock, bloop, boo_evil_laugh, boo_ghost_trap, boom, bubble_boil
+WAV burn, cant_place_tile, cash_register, change_clothes, chicken, choir, clatter2, coin_flip, cracker_bang, cumbia_horns
+WAV double_chance, droar, eat, explode, fart6, fire_pop, fireball, firework1, firework2, flame_go
+WAV forcefield, freeze, friend_beep, friend_logoff, friend_logon, gate_close, gate_open, gauntlet_death, gauntlet_spawn, gem_pickup
+WAV getpoint, gobble, goggles, gulp, hammer_rumble, harp, levelup, lightning, lil_hiss, loser
+WAV love_in, magic, metal_hit, msg, object_spawn, oracle, owooooo, page_turn, pay_time, piano_nice
+WAV pinata_lasso, pop, punch_glass, race_end, race_start, ratatat, repair, rock_destroy, scream, secret
+WAV sizzle, slap, slot_lose, slot_win, spark, spell1, splash, splat, spray, squirt
+WAV squish, success, switch2, swoosh, thanksgiving, thunderclap, tip_start, trash, whistle, ouch

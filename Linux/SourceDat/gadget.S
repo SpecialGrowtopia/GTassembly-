@@ -481,6 +481,7 @@ mov [rbx + ACCOUNT_banned_until], rax
 mov byte ptr [rbx + ACCOUNT_marked], 1
 mov byte ptr [rbx + ACCOUNT_ban_reason], 0
 TOUCH rbx
+TELL_WORLD wand_banned, str [r15+PLAYER_name]
 call keep_now
 mov rdi, rbx
 call ban_line
@@ -502,6 +503,7 @@ call wand_until
 mov [rbx + STAT_cursed], eax
 TOUCH rbx
 TELL_WORLD curse_told, str [r15+PLAYER_name]
+TELL curse_you
 AT rsi, hell_name
 xor edi, edi
 call world_go

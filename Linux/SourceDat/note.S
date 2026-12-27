@@ -14,8 +14,25 @@ jmp 1b
 2: RET
 END
 
+FN note_own, rax, rcx, rsi, rdi
+mov esi, edx
+mov edi, ebx
+mov rdx, [r14 + PLACE_notes + BUF_data]
+add rdx, [r14 + PLACE_notes + BUF_used]
+mov rax, rbp
+call note_same
+mov ebp, 0
+cmovnc rbp, rax
+test rbp, rbp
+RET
+END
+
 FN note_get
 call note_seek
+GO note_same
+END
+
+FN note_same
 1: cmp rax, rdx
 jae 3f
 cmp [rax + NOTE_tile], di
@@ -90,7 +107,12 @@ add [r14 + PLACE_notes + BUF_used], rbx
 mov [r13 + NOTE_tile], bp
 mov [r13 + NOTE_size], bx
 mov [r13 + NOTE_kind], r12d
-lea rax, [r13 + NOTE_SIZE]
+lea rdi, [r13 + NOTE_SIZE]
+mov rdx, rdi
+lea ecx, [rbx - NOTE_SIZE]
+xor eax, eax
+rep stosb
+mov rax, rdx
 clc
 1: RET
 END
@@ -102,7 +124,6 @@ movzx eax, byte ptr [rbx + ACCOUNT_name_size]
 add edx, eax
 call note_add
 jc 1f
-and dword ptr [rax + rbp - 4], 0
 mov ecx, [rbx + ACCOUNT_id]
 mov [rax], ecx
 lea rdi, [rax + rbp]
@@ -143,18 +164,25 @@ GO note_add
 2: RET
 END
 
-FN note_clear, rbx
+FN note_clear, rbx, rbp
 mov ebx, edi
-1: mov edi, ebx
 call note_seek
-cmp rax, rdx
-jae 2f
-cmp [rax + NOTE_tile], bx
+mov rbp, rax
+1: mov rdx, [r14 + PLACE_notes + BUF_data]
+add rdx, [r14 + PLACE_notes + BUF_used]
+cmp rbp, rdx
+jae 3f
+cmp [rbp + NOTE_tile], bx
+jne 3f
+cmp byte ptr [rbp + NOTE_kind], NOTE_OWED
 jne 2f
-mov rdi, rax
+movzx eax, word ptr [rbp + NOTE_size]
+add rbp, rax
+jmp 1b
+2: mov rdi, rbp
 call note_cut
 jmp 1b
-2: RET
+3: RET
 END
 
 FN note_order, rbx

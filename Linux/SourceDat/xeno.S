@@ -5,6 +5,7 @@
 .equ POWERS, 9
 .equ ONE_ONLY, 1 << 8
 .equ TEN_ONLY, 10 << 8
+.equ HEARTS_ONLY, 32 << 8
 .equ NEEDS_OWNER, 2
 
 .macro POWER bits, name
@@ -32,26 +33,23 @@ cmp [r14 + rbx * 2 + PLACE_values], r12w
 cmovne r12d, [r14 + rbx * 4 + PLACE_stamps]
 xor ebp, ebp
 AT r13, powers
+SHOW dlg_xeno_head
 1: mov rdx, r13
 FOLLOW rdx
-AT rcx, xeno_plain
-test r12d, 1
-jz 2f
-AT rcx, xeno_given
-2: test r12d, 2
-jz 3f
-AT rcx, xeno_taken
-3: SHOW dlg_xeno_row, num rbp, str rax, str rcx
+mov ecx, r12d
+and ecx, 1
+mov edx, r12d
+shr edx, 1
+and edx, 1
+lea r8d, [rbp + 1]
+SHOW dlg_xeno_row, num rbp, str rax, num rcx, num r8, num rdx
 shr r12d, 2
 add r13, 8
-inc ebp
-cmp ebp, POWERS
+add ebp, 2
+cmp ebp, POWERS * 2
 jb 1b
-AT rax, xeno_allowed
-test r12d, 1
-jz 4f
-AT rax, xeno_blocked
-4: SHOW dlg_xeno_end, str rax
+and r12d, 1
+SHOW dlg_xeno_end, num rbp, num r12
 RET
 END
 
@@ -59,42 +57,16 @@ FN on_xeno, rbx
 mov ebx, edi
 call tile_mine
 jc 9f
-KEY button
+mov edi, 'p'
+call ticks
 jc 9f
-xor ecx, ecx
-cmp [r14 + rbx * 2 + PLACE_values], cx
-jne 4f
-mov [r14 + rbx * 4 + PLACE_stamps], ecx
+and eax, (2 << (POWERS * 2)) - 1
+mov [r14 + rbx * 4 + PLACE_stamps], eax
 mov word ptr [r14 + rbx * 2 + PLACE_values], 1
-4: mov ecx, POWERS * 2
-cmp byte ptr [rax], 'u'
-je 2f
-lea rsi, [rax + 1]
-call number_read
-jc 9f
-cmp eax, POWERS
-jae 9f
-lea ecx, [rax * 2]
-mov eax, [r14 + rbx * 4 + PLACE_stamps]
-shr eax, cl
-and eax, 3
-lea eax, [rax * 2]
-mov edx, 0x2D
-xchg ecx, eax
-shr edx, cl
-xchg ecx, eax
-mov eax, edx
-and eax, 3
-shl eax, cl
-jmp 3f
-2: mov eax, 1 << (POWERS * 2)
-3: xor [r14 + rbx * 4 + PLACE_stamps], eax
 call jams_count
 call mods_all
 TOUCH r14
-call keep_now
-mov edi, ebx
-GO tile_wrench
+GO keep_now
 9: RET
 END
 

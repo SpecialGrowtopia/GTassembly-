@@ -37,7 +37,7 @@ mov eax, [rip + https_inbox + INBOX_bell + BELL_handle]
 
 .equ HTTPS_MOST, 4096
 .equ REQUEST_LIMIT, 8192
-.equ REPLY_LIMIT, 11264
+.equ REPLY_LIMIT, 16384
 .equ LIFE, 10000
 .equ LINGER_LIFE, 2000
 .equ LINGER_BYTES, 65536

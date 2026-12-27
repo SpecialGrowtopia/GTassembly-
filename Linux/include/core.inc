@@ -9,12 +9,12 @@
 .equ PEER_READY, 5
 .equ WAITING_LIMIT, 0x40000
 .equ TEXT_LIMIT, 8192
-.equ OUT_SIZE, 0x180000
+.equ OUT_SIZE, 0x300000
 .equ LINE_SIZE, 16384
 .equ ITEM_FILE_LIMIT, 33554372
 .equ CLIENTS, 16
 .equ PACKET_BLOCK, 48
-.equ PACKET_TYPES, 0x1B
+.equ PACKET_TYPES, 0x2F
 .equ WORLD_NAME, 24
 
 .equ ON_NEW, 1
@@ -54,6 +54,7 @@
 #include "part/world.inc"
 #include "part/player.inc"
 #include "part/crash.inc"
+#include "part/watch.inc"
 #include "part/haunt.inc"
 #include "part/trek.inc"
 #include "part/blast.inc"
@@ -61,7 +62,7 @@
 #include "part/game.inc"
 
 .macro PARTS struct
-.irp part, login, trade, dialog, chat, shop, world, player, crash, haunt, trek, blast, dungeon, game
+.irp part, login, trade, dialog, chat, shop, world, player, crash, watch, haunt, trek, blast, dungeon, game
 PART_\part \struct
 .endr
 .endm

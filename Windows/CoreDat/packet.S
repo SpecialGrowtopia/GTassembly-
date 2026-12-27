@@ -245,14 +245,24 @@ GO packet_close
 3: RET
 END
 
-FN send_text, rbx
+FN text_out
 AT rdi, out
 mov dword ptr [rdi], 3
 add rdi, 4
 lea r8, [rdi + LINE_SIZE]
 call fill
 inc rdi
+RET
+END
+
+FN send_text
+call text_out
 GO post_me
+END
+
+FN send_text_world
+call text_out
+GO post_world
 END
 
 .macro SAYS who, target

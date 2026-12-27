@@ -71,7 +71,16 @@ cmp ebp, SLOTS_WORN
 ja 3f
 lea rdi, [rbx + ACCOUNT_purse]
 call purse_find
-jnc 3f
+jc 2f
+mov eax, esi
+ITEM_AT rax
+movzx ecx, byte ptr [rax + ITEM_wear]
+lea edx, [rbp - 1]
+cmp ecx, edx
+je 3f
+cmp ecx, SLOTS_WORN
+jae 2f
+mov [rbx + rcx * 2 + ACCOUNT_profile + PROFILE_clothes], si
 2: and word ptr [rbx + rbp * 2 + ACCOUNT_profile + PROFILE_clothes - 2], 0
 3: dec ebp
 jnz 1b

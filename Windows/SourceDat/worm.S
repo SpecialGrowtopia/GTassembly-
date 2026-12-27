@@ -15,6 +15,8 @@
 .equ DYE_ROW, 12
 .equ LEASH, 3628
 .equ GRUEL, 4410
+.equ BUCKET, 822
+.equ TOY, 3410
 .equ TANK, 3004
 .equ POOL_PORT, 3002
 .equ TRAINED_ROW, 20
@@ -41,6 +43,10 @@ END
 FN beast_load
 call beast_note
 call note_get
+GO beast_take
+END
+
+FN beast_take
 AT rdi, beast
 mov ecx, BEAST_SIZE / 4
 jc 1f
@@ -228,8 +234,17 @@ jc 9f
 mov edi, r12d
 or esi, -1
 call bag_change
+cmp r12d, BUCKET
+jne 7f
+FX water
 jmp 9f
-8: BUBBLE
+7: cmp r12d, TOY
+je 6f
+HEAR seen, eat
+jmp 9f
+6: FX hug
+jmp 9f
+8: GO feed_no
 9: clc
 RET
 END
@@ -352,6 +367,7 @@ xor eax, eax
 call tile_wipe
 mov edi, ebx
 call tile_send
+FX hug
 jmp 9f
 8: BUBBLE
 9: clc
@@ -460,7 +476,9 @@ END
 
 FN worm_extra
 push rdi
-call beast_load
+cmp rbp, 1
+mov rax, rbp
+call beast_take
 pop rdi
 AT rdx, beast
 mov r9d, [rip + now_s]
@@ -683,6 +701,7 @@ je 9f
 movzx ecx, word ptr [r8 + BEAST_item]
 ITEM_NAME rcx
 BUBBLE port_level, str rcx, num rax
+FX grown
 clc
 9: RET
 END

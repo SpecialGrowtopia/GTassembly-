@@ -1,7 +1,7 @@
 #include "core.inc"
 
-.macro EXTRA kind, number, size, act
-.byte \kind, \number, \size, 0
+.macro EXTRA kind, number, size, act, note=0
+.byte \kind, \number, \size, \note
 .ifb \act
 .long 0
 .else
@@ -24,6 +24,10 @@ movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags]
 and eax, TILE_LOCKED
 neg rax
 or byte ptr [rdi + rax - 2], TILE_EXTRA
+push rdx
+mov dl, [rdx - EXTRA_SIZE + 3]
+call note_own
+pop rdx
 mov al, [rdx - EXTRA_SIZE + 1]
 stosb
 movzx ecx, byte ptr [rdx - EXTRA_SIZE + 2]

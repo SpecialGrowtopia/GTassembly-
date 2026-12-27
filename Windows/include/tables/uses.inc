@@ -59,6 +59,7 @@ USE \item, use_growmoji
 USE 4132, use_brush
 USES use_stone, 6880, 6882, 6884, 6886, 6888, 6890
 USE 10270, use_buff
+USE 1988, use_buff
 USE 10744, use_lamb
 USE 1280, use_birth
 USE 2580, use_address
@@ -122,3 +123,4 @@ USE 11304, use_royal
 USE 11538, use_wish
 USE 10858, use_voucher
 USE 14730, use_scroll
+USES use_shape, 7480, 9140, 9142, 10456, 10620

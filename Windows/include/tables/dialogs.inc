@@ -31,7 +31,6 @@ DIALOG scan, on_scan, ON_WORLD, 0x74
 DIALOG cage, on_cage, ON_WORLD, 0x4D
 DIALOG trainer, on_trainer, ON_WORLD, 0x4E
 DIALOG pet_ask, on_pet_ask, ON_WORLD
-DIALOG arena, on_arena, ON_WORLD
 DIALOG star, on_star, ON_WORLD, 0x78
 DIALOG forge, on_forge, ON_WORLD, 0x11
 DIALOG phone, on_phone, ON_WORLD, 0x11, 0x50
@@ -39,16 +38,21 @@ DIALOG tv, on_tv, ON_WORLD, 0x11
 DIALOG birth, on_birth, ON_WORLD
 DIALOG address, on_address, ON_WORLD
 DIALOG tasks, on_tasks, ON_WORLD
+DIALOG door_pass, on_door_pass, ON_WORLD, 0x02
 
 DIALOG sendpm_dialog, on_message_dialog, ON_IN
 DIALOG socialportal, on_social_button, ON_IN
 DIALOG friends, on_friends_button, ON_IN
 DIALOG worlds_list, on_worlds_button, ON_IN
 
-DIALOG continue, on_nothing, ON_IN
+DIALOG continue, on_info_use, ON_IN
 DIALOG gazette, on_nothing, ON_IN
 DIALOG show_clothes, on_nothing, ON_IN
 DIALOG unfavorite_items_dialog, on_nothing, ON_IN
+DIALOG daily, on_nothing, ON_IN
+DIALOG virus, on_nothing, ON_IN
+DIALOG fight_done, on_nothing, ON_IN
+DIALOG logs, on_nothing, ON_IN
 
 DIALOG leaderboard, on_top_button, ON_IN
 DIALOG player_panel, on_player_panel, ON_IN
@@ -66,6 +70,7 @@ DIALOG surgeon, on_robot, ON_WORLD, 0x11
 DIALOG legend, on_legend, ON_WORLD, 0x11
 DIALOG worm, on_worm, ON_WORLD, 0x48
 DIALOG port, on_port, ON_WORLD, 0x6D
+DIALOG spirits, on_spirits, ON_WORLD, 0x52
 DIALOG pool, on_pool, ON_WORLD, 0x3F
 DIALOG mount, on_mount, ON_WORLD, 0x57
 DIALOG story_edit, on_story_edit, ON_WORLD, 0x02
@@ -94,3 +99,9 @@ DIALOG war, on_war, ON_WORLD, 0x11
 DIALOG ring, on_ring, ON_WORLD, 0x11
 DIALOG voucher, on_voucher, ON_WORLD
 DIALOG dungeon, on_dungeon, ON_WORLD
+DIALOG title, on_title, ON_WORLD
+DIALOG emojis, on_nothing, ON_IN
+DIALOG grind, on_grind, ON_WORLD, ANY_KIND
+DIALOG song, on_song, ON_WORLD, 0x63
+DIALOG howl, on_howl, ON_WORLD, 0x5D
+DIALOG toggle, on_toggle, ON_WORLD, 0x0C, 0x1F, 0x7A

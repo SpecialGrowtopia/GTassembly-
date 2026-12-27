@@ -2,6 +2,7 @@
 .equ PANEL_TURN, 1
 .equ PANEL_READY, 2
 .equ PANEL_OPEN, 4
+.equ PANEL_OPEN_BIT, 2
 .equ ICON_AWAY, 2
 .equ STATUS_GHOST, 1
 .equ STATUS_JUMP, 2
@@ -22,6 +23,7 @@
 .equ STATUS_HALO, 128
 .equ STATUS_FROZEN, 2048
 .equ STATUS_ZOMBIE, 65536
+.equ STATUS_SHADOW, 262144
 
 .equ MOD_JUMP, STATUS_JUMP
 .equ MOD_HAND, 1
@@ -81,6 +83,7 @@ F guild_until
 F guild_level
 F guild_members
 F guild_xp
+F guild_mascot
 F guild_name, 28
 F guild_by
 F guard_at
@@ -111,6 +114,11 @@ F quest_end, 8
 F quest_lit, 8
 F quest_fed, 8
 F quest_race, 8
+F quest_slots, 8
 F play_end, 8
+F worn, 20
+F outfits
+F flips
+F shape
 .endif
 .endm

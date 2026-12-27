@@ -25,6 +25,7 @@
 .short HEAD_\field, \change
 .endm
 
+.equ STAR, 32768
 .equ JUMP, MOD_JUMP
 .equ HAND, MOD_HAND
 .equ BUILD, MOD_BUILD
@@ -38,7 +39,6 @@
 .equ SLOW, MOD_SLOW
 .equ REAP, MOD_REAP
 .equ MUTE, MOD_MUTE
-.equ STAR, MOD_STAR
 .equ SAFE, MOD_SAFE
 .equ SCYTHE, 1068
 .equ SCYTHE_LIFE, 20
@@ -51,6 +51,7 @@ mods:
 #include "tables/jams.inc"
 mods_end:
 .balign 4
+.globl boons, boons_end
 boons:
 #include "tables/boons.inc"
 boons_end:
@@ -129,9 +130,12 @@ and eax, ecx
 3: mov [r15 + PLAYER_mods], eax
 mov [r15 + PLAYER_tone], r11d
 mov [r15 + PLAYER_boons], r10
-and dword ptr [r15 + PLAYER_status], ~(STATUS_JUMP | STATUS_STAR | STATUS_BARE)
-and eax, STATUS_JUMP | STATUS_STAR
+call angel_pick
+mov eax, [r15 + PLAYER_mods]
+and dword ptr [r15 + PLAYER_status], ~(STATUS_JUMP | STAR | STATUS_BARE)
+and eax, STATUS_JUMP | STAR
 or [r15 + PLAYER_status], eax
+call form_back
 GO buff_looks
 END
 
@@ -200,7 +204,11 @@ END
 
 FN crop_more, rbx
 mov ebx, edi
-cmp word ptr [r13 + ITEM_rarity], 100
+call cookie_luck
+jc 2f
+add ebx, ebx
+jmp 9f
+2: cmp word ptr [r13 + ITEM_rarity], 100
 jae 9f
 mov edi, BOON_CROP
 call boon_roll

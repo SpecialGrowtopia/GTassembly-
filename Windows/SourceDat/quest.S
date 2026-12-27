@@ -25,6 +25,9 @@ CONST
 .set sub_count, 0
 subs:
 #include "tables/subs.inc"
+.if . - subs - 8 * SUB_TIERS
+.error "quest.S"
+.endif
 mentor_steps: .byte 1, 5, 10, 20, 30, 0
 
 FN use_sub, rbx
@@ -356,7 +359,7 @@ stc
 3: RET
 END
 
-FN race_start, r12, r13
+FN race_start, r12, r13, rbp
 call race_note
 jc 8f
 mov r13, rax
@@ -371,6 +374,7 @@ jnc 7f
 mov ecx, END_FLAG
 call race_flag
 jc 6f
+mov ebp, eax
 mov ecx, START_FLAG
 call race_flag
 jc 6f
@@ -383,6 +387,10 @@ mov eax, [r13 + RACENOTE_seconds]
 imul rax, rax, 1000
 add rax, [rip + now_ms]
 mov [r15 + PLAYER_race_end], rax
+mov edi, [r13 + RACENOTE_seconds]
+mov esi, r12d
+mov edx, ebp
+call clock_say
 mov edi, r12d
 call place_at
 jmp 9f
@@ -429,23 +437,26 @@ mov rax, [rip + now_ms]
 cmp rax, [r15 + PLAYER_race_end]
 ja 9f
 and dword ptr [r15 + PLAYER_race], 0
+call clock_off_say
 call race_note
 jc 9f
 mov rbp, rax
 movzx r13d, word ptr [rbp + RACENOTE_each]
 cmp [rbp + RACENOTE_stock], r13w
 jb 9f
-sub [rbp + RACENOTE_stock], r13w
 movzx r12d, word ptr [rbp + RACENOTE_item]
 mov edi, ebx
 mov esi, NOTE_WON
 mov edx, WONNOTE_SIZE - NOTE_SIZE
 call note_add
-jc 1f
+jc 9f
 mov rcx, rax
 call my_id
 mov [rcx], eax
-1: TOUCH r14
+call race_note
+jc 9f
+sub [rax + RACENOTE_stock], r13w
+TOUCH r14
 mov edi, r12d
 mov esi, r13d
 call bag_give
@@ -464,6 +475,7 @@ mov rax, [rip + now_ms]
 cmp rax, [r15 + PLAYER_race_end]
 jbe 1f
 and dword ptr [r15 + PLAYER_race], 0
+call clock_off_say
 BUBBLE race_late
 mov edi, [r15 + PLAYER_spawn]
 call place_at

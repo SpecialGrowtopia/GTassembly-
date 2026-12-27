@@ -37,7 +37,9 @@ F dg_party
 F dg_rooms
 F dg_boss
 F dg_special
+F dg_left
 F dg_lead
+F dg_aim, 8
 F dg_sick, FOES
 .endif
 .endm

@@ -5,6 +5,8 @@
 .byte \number | \traits
 .endm
 
+.equ MAP_FULL, OUT_SIZE - 0x90000
+
 CONST
 .globl kinds
 kinds:
@@ -37,9 +39,18 @@ stosd
 stosb
 xor ebx, ebx
 lea rbp, [r14 + PLACE_tiles]
+push rdi
+call vip_seek
+pop rdi
 mov r12, [r14 + PLACE_notes + BUF_data]
 AT r13, kinds
-1: mov rax, [rbp + rbx * 8]
+1: AT rcx, out+MAP_FULL
+xor eax, eax
+cmp rdi, rcx
+jb 6f
+stosq
+jmp 5f
+6: mov rax, [rbp + rbx * 8]
 call tile_shown
 stosq
 bt rax, 49
@@ -52,8 +63,8 @@ jz 5f
 ITEM_AT rax
 movzx eax, byte ptr [rax + ITEM_kind]
 test byte ptr [r13 + rax], KIND_NUMBER
-jz 5f
-mov rcx, [r14 + PLACE_notes + BUF_data]
+jz 6f
+7: mov rcx, [r14 + PLACE_notes + BUF_data]
 add rcx, [r14 + PLACE_notes + BUF_used]
 3: cmp r12, rcx
 jae 4f
@@ -68,7 +79,12 @@ call tile_extra
 5: inc ebx
 cmp ebx, [r14 + PLACE_count]
 jb 1b
-xor eax, eax
+jmp 8f
+6: movzx eax, word ptr [rbp + rbx * 8]
+call flag_item
+jnc 7b
+jmp 5b
+8: xor eax, eax
 stosq
 stosd
 mov ecx, [r14 + PLACE_drop_count]
@@ -92,15 +108,8 @@ AT rcx, kinds
 movzx eax, byte ptr [rcx + r8]
 and eax, KIND_NUMBER
 cmp eax, 1
-jb 9f
-mov rcx, [r14 + PLACE_notes + BUF_data]
-add rcx, [r14 + PLACE_notes + BUF_used]
-cmp rbp, rcx
-jae 1f
-cmp [rbp + NOTE_tile], bx
-je 2f
-1: xor ebp, ebp
-2: cmp eax, KIND_WIDE
+jb 15f
+cmp eax, KIND_WIDE
 je 14f
 stosb
 xor ecx, ecx
@@ -119,24 +128,39 @@ sub eax, [r14 + rbx * 4 + PLACE_stamps]
 cmovs eax, ecx
 stosd
 cmp dl, 4
+je 11f
+cmp word ptr [r14 + rbx * 8 + PLACE_tiles], OLD_CALENDAR
 jne 8f
+xor eax, eax
+stosd
+jmp 8f
 11: mov al, [r14 + rbx * 2 + PLACE_values]
 stosb
 jmp 8f
-12: xor eax, eax
-xor r8d, r8d
-test rbp, rbp
+12: mov r9d, edx
+mov edx, NOTE_GOODS
+mov ecx, NOTE_VEND
+cmp r9d, 0x18
+cmove edx, ecx
+call note_own
+mov eax, 0
+mov r8d, 0
 jz 13f
 mov eax, [rbp + VENDNOTE_price]
 movzx r8d, word ptr [rbp + NOTE_body]
 13: xchg eax, r8d
 stosd
-cmp dl, 0x18
+cmp r9d, 0x18
 jne 8f
 mov eax, r8d
 stosd
 jmp 8f
 14: call wide_extra
+jmp 8f
+15: movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
+call flag_item
+jc 9f
+call emblem_extra
 jmp 8f
 3: cmp r8d, IS_MAIN_DOOR
 jne 4f
@@ -146,18 +170,22 @@ cmp byte ptr [rsi + rcx], 0
 jne 10b
 inc rsi
 dec ecx
-4: test rbp, rbp
+4: mov edx, NOTE_DOOR
+call note_own
 jz 7f
 movzx ecx, byte ptr [rbp + DOORNOTE_label]
 lea rsi, [rbp + DOORNOTE_texts]
 7: mov eax, ecx
 stosw
 rep movsb
-xor eax, eax
+mov al, [r14 + rbx * 8 + PLACE_tiles + TILE_flags]
+and al, TILE_CLOSED
+shr al
 stosb
 8: clc
 9: RET
-5: test rbp, rbp
+5: mov edx, NOTE_SIGN
+call note_own
 jz 1f
 movzx ecx, word ptr [rbp + NOTE_size]
 sub ecx, NOTE_SIZE
@@ -176,15 +204,18 @@ mov eax, [r14 + PLACE_head]
 and eax, WORLD_NO_MUSIC | WORLD_HIDDEN_MUSIC
 shl eax, 3
 1: mov [r12], al
-mov edi, ebx
-call lock_owner
+push rbp
+xor eax, eax
+mov edx, NOTE_LOCK
+call note_own
+jz 1f
+mov eax, [rbp + LOCKNOTE_owner]
+1: pop rbp
 mov [r12 + 1], eax
 lea rdi, [r12 + 9]
 mov rcx, [r14 + PLACE_notes + BUF_data]
 add rcx, [r14 + PLACE_notes + BUF_used]
-2: test rbp, rbp
-jz 4f
-cmp rbp, rcx
+2: cmp rbp, rcx
 jae 4f
 cmp [rbp + NOTE_tile], bx
 jne 4f
@@ -200,6 +231,9 @@ sub rax, r12
 sub eax, 9
 shr eax, 2
 mov [r12 + 5], eax
+cmp word ptr [r14 + rbx * 8 + PLACE_tiles], 5814
+jne 8b
+call emblem_body
 jmp 8b
 END
 
@@ -236,6 +270,7 @@ jnc 1f
 shr rax, 32
 stosw
 1: push rdi
+call vip_seek
 mov edi, ebx
 call note_seek
 pop rdi
@@ -249,8 +284,20 @@ inc rdi
 END
 
 FN tile_send
+mov edi, edi
+movzx eax, word ptr [r14 + rdi * 8 + PLACE_tiles]
+ITEM_AT rax
+cmp byte ptr [rax + ITEM_kind], IS_FRIEND_GATE
+je 1f
 call tile_packet
 GO post_world
+1: push rdi
+EACH qword ptr [r14 + LIVE_present]
+mov rdi, [rsp + 24]
+call tile_show
+ENDEACH
+pop rdi
+RET
 END
 
 FN tile_show
@@ -287,6 +334,8 @@ movss [rdi + HEAD_other], xmm0
 call head_tile
 shl eax, 5
 shl edx, 5
+add eax, 16
+add edx, 16
 cvtsi2ss xmm0, edx
 movss [rdi + HEAD_x], xmm0
 cvtsi2ss xmm0, eax

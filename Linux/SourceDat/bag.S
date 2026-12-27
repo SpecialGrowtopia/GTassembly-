@@ -275,9 +275,13 @@ mov esi, ebp
 call maw_eat
 jc 9f
 call ahead
+mov eax, [r15 + PLAYER_netid]
+inc eax
+mov [rip + thrower], eax
 mov edi, ebx
 mov esi, ebp
 call drop_put
+and dword ptr [rip + thrower], 0
 push rax
 sub ebp, eax
 mov edi, ebx
@@ -288,6 +292,11 @@ mov edi, 1
 mov esi, ebx
 mov edx, ebp
 call cam_log
+mov edi, ebx
+mov esi, ebp
+AT rdx, haul_dropped
+xor ecx, ecx
+call haul
 pop rax
 test eax, eax
 jz 9f
@@ -317,6 +326,9 @@ END
 
 FN on_use_item, rbx
 mov ebx, [rsi + HEAD_id]
+mov eax, ebx
+call just_chosen
+je 9f
 cmp ebx, [rip + item_count]
 jae 9f
 mov edi, ebx
@@ -428,7 +440,11 @@ ITEM_ABOUT rcx
 SHOW dlg_info, str rax, num rbx, str rcx
 mov edi, ebx
 call hunt_tell
-mov ebp, ebx
+mov edi, ebx
+call goods_part
+jc 6f
+SHOW dlg_info_use
+6: mov ebp, ebx
 ITEM_AT rbx
 movzx eax, word ptr [rbx + ITEM_rarity]
 cmp eax, RARITY_NONE

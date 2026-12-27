@@ -12,6 +12,7 @@
 .endm
 
 CONST
+.globl emoticons, emoticons_end, titles
 emoticons:
 #include "tables/emoticons.inc"
 emoticons_end:
@@ -77,13 +78,21 @@ stc
 RET
 END
 
-FN title_tap, rbx
-mov ebx, edi
+FN title_find
+mov eax, edi
 AT rdi, titles
-mov eax, ebx
 mov ecx, TITLES
 repne scasw
-jne 9f
+clc
+je 1f
+stc
+1: RET
+END
+
+FN title_tap, rbx
+mov ebx, edi
+call title_find
+jc 9f
 mov esi, ebx
 call bag_count
 jc 9f
@@ -103,22 +112,30 @@ inc rbx
 dec ecx
 jnz 1b
 2: mov byte ptr [rdi], 0
+AT rsi, title_text
+GO title_flip
+9: stc
+RET
+END
+
+FN title_flip, rbx, rbp
+mov rbp, rsi
 mov rbx, [r15 + PLAYER_account]
 TOUCH rbx
 add rbx, ACCOUNT_profile + PROFILE_title
-AT rdi, title_text
+mov rdi, rbp
 mov rsi, rbx
 call text_same
 jne 3f
 mov byte ptr [rbx], 0
 jmp 4f
-3: AT rsi, title_text
+3: mov rsi, rbp
 mov rdi, rbx
-mov ecx, NAME_SHOWN
-rep movsb
+5: lodsb
+stosb
+test al, al
+jnz 5b
 4: call name_send
 clc
-RET
-9: stc
 RET
 END

@@ -160,10 +160,15 @@ test word ptr [rbp + TILE_flags], TILE_ON
 jnz 9f
 mov edi, ebx
 call stacks_at
+AT rsi, mix_three
 cmp eax, STACKS
-jne 9f
-call mix_find
-jc 9f
+je 3f
+test eax, eax
+jz 9f
+jmp 8f
+3: call mix_find
+AT rsi, mix_wrong
+jc 8f
 call mix_allowed
 jc 8f
 mov rbp, rdi
@@ -193,7 +198,7 @@ ITEM_NAME rcx
 movzx edx, byte ptr [rbp + 11]
 and edx, 15
 BUBBLE mix_made, num rdx, str rcx
+FX mixed
 9: RET
-8: BUBBLE
-RET
+8: GO feed_no
 END

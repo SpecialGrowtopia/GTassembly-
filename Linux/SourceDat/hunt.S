@@ -153,6 +153,7 @@ call pull
 call rows_trade
 jc 9f
 TELL hunt_found
+FXME luck
 FEAT F_MAP, 50
 9: RET
 END

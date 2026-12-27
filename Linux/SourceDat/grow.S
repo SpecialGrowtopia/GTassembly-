@@ -109,6 +109,8 @@ movzx r13d, word ptr [rbp]
 movzx eax, word ptr [rbp + TILE_back]
 test r13d, r13d
 cmovz r13d, eax
+test r13d, r13d
+jz 8f
 mov eax, r13d
 ITEM_AT rax
 movzx eax, byte ptr [rax + ITEM_kind]
@@ -149,12 +151,18 @@ END
 FN fire_set
 cmp word ptr [rbp], 0
 je 5f
-test word ptr [rbp + TILE_flags], TILE_WET | TILE_FIRE
-jnz 5f
 mov edi, ebx
 xor esi, esi
 call tile_can
 jc 6f
+GO fire_light
+5: stc
+6: RET
+END
+
+FN fire_light
+test word ptr [rbp + TILE_flags], TILE_WET | TILE_FIRE
+jnz 5f
 movzx edi, word ptr [rbp]
 AT rdx, burns
 mov ecx, burns_rows
@@ -178,7 +186,7 @@ call tile_send
 clc
 RET
 5: stc
-6: RET
+RET
 END
 
 FN fire_end

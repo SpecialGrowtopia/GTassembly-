@@ -44,6 +44,8 @@ cmp edx, 31
 ja 2f
 bt r8d, edx
 jnc 2f
+cmp byte ptr [rax + GHOST_leaves], 0
+jne 2f
 cvttss2si edx, [rax + GHOST_x]
 sub edx, r11d
 cmp edx, r9d
@@ -81,7 +83,19 @@ cmp ecx, RUN_LASTS
 jb 1f
 GO ghost_end
 1: call ghost_step
-cmp word ptr [rbx + GHOST_owner], 0
+cvttss2si eax, [rbx + GHOST_to_y]
+cvttss2si ecx, [rbx + GHOST_to_x]
+shr eax, 5
+shr ecx, 5
+imul eax, [r14 + PLACE_wide]
+add eax, ecx
+movzx eax, word ptr [r14 + rax * 8 + PLACE_tiles]
+ITEM_AT rax
+cmp byte ptr [rax + ITEM_solid], 1
+jne 2f
+mov rdi, rbx
+call ghost_roam
+2: cmp word ptr [rbx + GHOST_owner], 0
 je 9f
 dec word ptr [rbx + GHOST_owner]
 mov eax, [rip + slow]

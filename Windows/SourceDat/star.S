@@ -3,6 +3,7 @@
 #include "button.inc"
 #include "tables/table.inc"
 
+.equ FORGE, 7008
 .equ SHIP_FIRST, 6428
 .equ SHIP_PARTS, 36
 .equ SHIP_LAST, 6516
@@ -18,6 +19,9 @@
 .equ SCANNER, 6942
 .equ STAR_LOG, 9092
 .equ PART_LUCK, 6
+.equ CADET_BOX, 12044
+.equ OFFICER_BOX, 12046
+.equ PROTO_FINAL, 20
 
 CONST
 #include "tables/stars.inc"
@@ -377,7 +381,27 @@ call dice
 lea edi, [rax * 2 + STAR_TOOL]
 mov esi, 1
 call bag_give
-mov edi, PART_LUCK
+cmp word ptr [r14 + PLACE_head + WORLDHEAD_blast], PROTOSTAR
+jne 2f
+mov rcx, [r15 + PLAYER_account]
+mov eax, [rcx + STAT_proto_won]
+inc eax
+mov [rcx + STAT_proto_won], eax
+mov ebp, eax
+xor edx, edx
+mov ecx, PROTO_FINAL
+div ecx
+mov edi, CADET_BOX
+mov eax, OFFICER_BOX
+test edx, edx
+cmovz edi, eax
+push rdi
+mov esi, 1
+call bag_give
+pop rdi
+ITEM_NAME rdi
+TELL star_crate, str rdi, num rbp
+2: mov edi, PART_LUCK
 call dice
 test eax, eax
 jnz 1f
@@ -393,9 +417,10 @@ GO bag_give
 1: RET
 END
 
-FN forge_page, rbp
+FN forge_page, rbp, r12
 SHOW dlg_forge
 xor ebp, ebp
+xor r12d, r12d
 1: lea esi, [rbp * 2 + STAR_TOOL]
 call bag_count
 jc 2f
@@ -405,26 +430,25 @@ lea ecx, [rbp * 2 + STAR_TOOL]
 mov edx, ecx
 ITEM_NAME rcx
 SHOW dlg_forge_row, num rbp, str rcx, num rax
+inc r12d
 2: inc ebp
 cmp ebp, STAR_TOOLS
 jb 1b
-SHOW dlg_forge_end
+test r12d, r12d
+jnz 3f
+SHOW dlg_forge_none
+3: SHOW dlg_forge_end
 RET
 END
 
 FN on_forge, rbx
 mov ebx, edi
+cmp word ptr [r14 + rbx * 8 + PLACE_tiles], FORGE
+jne 9f
 KEYNUM button
 jc 9f
 cmp eax, STAR_TOOLS
 jae 9f
-mov esi, 3
-push rax
-push rax
-call tile_far_by
-pop rax
-pop rax
-jc 9f
 AT rsi, forge_rows
 xor ecx, ecx
 1: lea edx, [rcx * 2 + STAR_TOOL]
@@ -442,8 +466,10 @@ AT rsi, forge_rows
 mov edx, STAR_TOOLS
 call changes_tell
 call keep_now
+FX swapped
 mov edi, ebx
 GO tile_wrench
-8: BUBBLE sale_short
+8: AT rsi, sale_short
+GO feed_no
 9: RET
 END

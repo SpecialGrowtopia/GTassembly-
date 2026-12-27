@@ -29,42 +29,55 @@ sub rax, NOTE_SIZE
 1: RET
 END
 
+FN dress_sign_read
+AT rdi, speech
+mov byte ptr [rdi], 0
+movzx ecx, word ptr [rax + NOTE_size]
+sub ecx, DRESSNOTE_SIZE
+jz 1f
+lea rsi, [rax + DRESSNOTE_text]
+rep movsb
+mov [rdi], cl
+1: RET
+END
+
 FN dress_page, rbp, r12, r13
 xor r13d, r13d
 mov byte ptr [rip + speech], 0
 call dress_note
-jc 5f
+jc 3f
 mov rbp, rax
-movzx ecx, word ptr [rbp + NOTE_size]
-sub ecx, DRESSNOTE_SIZE
-jz 1f
-lea rsi, [rbp + DRESSNOTE_text]
-AT rdi, speech
-rep movsb
-mov [rdi], cl
-SHOW dlg_dress_says, at speech
-1: xor r12d, r12d
-2: movzx ecx, word ptr [rbp + r12 * 2 + DRESSNOTE_worn]
+call dress_sign_read
+xor r12d, r12d
+1: movzx ecx, word ptr [rbp + r12 * 2 + DRESSNOTE_worn]
 test ecx, ecx
-jz 3f
+jz 2f
 inc r13d
 mov edx, ecx
 ITEM_NAME rdx
 SHOW dlg_dress_row, num r12, num rcx, str rdx
-3: inc r12d
+2: inc r12d
 cmp r12d, WORN
-jb 2b
-5: test r13d, r13d
-jnz 6f
-SHOW dlg_dress_none
-6: mov edi, ebx
+jb 1b
+3: AT rsi, dlg_dress_none
+AT rax, dlg_dress_row_end
+test r13d, r13d
+cmovnz rsi, rax
+SHOW
+mov edi, ebx
 xor esi, esi
 call tile_can
-jc 7f
-cmp word ptr [r14 + rbx * 8 + PLACE_tiles], BOOTH
+jc 6f
+test r13d, r13d
+jz 4f
+SHOW dlg_dress_hint
+4: cmp word ptr [r14 + rbx * 8 + PLACE_tiles], BOOTH
 je 7f
 SHOW dlg_dress, at speech
 RET
+6: cmp byte ptr [rip + speech], 0
+je 7f
+SHOW dlg_dress_says, at speech
 7: SHOW dlg_dress_end
 RET
 END
@@ -81,14 +94,52 @@ stc
 1: RET
 END
 
+FN dress_sign, rbp, r12, r13
+KEY text
+jc 9f
+KEYTEXT text, SPEECH
+mov r12d, ecx
+mov r13, rax
+sub rsp, 32
+pxor xmm0, xmm0
+movdqu [rsp], xmm0
+movdqu [rsp + 16], xmm0
+call dress_note
+jnc 1f
+test r12d, r12d
+jz 8f
+jmp 2f
+1: movdqu xmm0, [rax + DRESSNOTE_worn]
+mov eax, [rax + DRESSNOTE_worn + 16]
+movdqu [rsp], xmm0
+mov [rsp + 16], eax
+2: mov edi, ebx
+mov esi, NOTE_DRESS
+lea edx, [r12 + DRESSNOTE_SIZE - NOTE_SIZE]
+call note_put
+jc 8f
+movdqu xmm0, [rsp]
+mov edx, [rsp + 16]
+movdqu [rax], xmm0
+mov [rax + 16], edx
+lea rdi, [rax + 20]
+mov rsi, r13
+mov ecx, r12d
+rep movsb
+8: lea rsp, [rsp + 32]
+9: RET
+END
+
 FN on_dress, rbx, rbp, r12, r13
 mov ebx, edi
 call tile_mine
 jc 9f
 movzx r13d, word ptr [r14 + rbx * 8 + PLACE_tiles]
 cmp r13d, BOOTH
-jne 1f
-call booth_mine
+je 3f
+call dress_sign
+jmp 1f
+3: call booth_mine
 jc 9f
 1: call dress_note
 sbb rbp, rbp
@@ -153,33 +204,9 @@ call bag_change
 jc 9f
 mov [r13], r12w
 jmp 8f
-5: KEYTEXT text, SPEECH
-mov r12d, ecx
-mov r13, rax
-sub rsp, 32
-pxor xmm0, xmm0
-movdqu [rsp], xmm0
-movdqu [rsp + 16], xmm0
-test rbp, rbp
-jz 12f
-movdqu xmm0, [rbp + DRESSNOTE_worn]
-mov eax, [rbp + DRESSNOTE_worn + 16]
-movdqu [rsp], xmm0
-mov [rsp + 16], eax
-12: mov edi, ebx
-mov esi, NOTE_DRESS
-lea edx, [r12 + DRESSNOTE_SIZE - NOTE_SIZE]
-call note_put
-movdqu xmm0, [rsp]
-mov edx, [rsp + 16]
-lea rsp, [rsp + 32]
-jc 9f
-movdqu [rax], xmm0
-mov [rax + 16], edx
-lea rdi, [rax + 20]
-mov rsi, r13
-mov ecx, r12d
-rep movsb
+5: mov edi, ebx
+call tile_saved
+GO keep_now
 8: mov edi, ebx
 call tile_saved
 call keep_now
@@ -250,7 +277,7 @@ mov rcx, [r15 + PLAYER_account]
 TOUCH rcx
 xor edi, edi
 call look_count
-call look_send
+call dress_send
 mov edi, ebx
 call tile_saved
 call keep_now

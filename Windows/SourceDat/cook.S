@@ -2,6 +2,7 @@
 #include "feats.inc"
 #include "button.inc"
 #include "drop.inc"
+#include "tables/table.inc"
 
 .equ MASTER, 4620
 .equ REPLICATOR, 6412
@@ -24,6 +25,10 @@
 .equ EVENTS, 11
 .equ OVENS, 64
 .equ COOK_XP, 5
+.equ SPICES, 4568
+.equ FIRE_IN, 4
+.equ IS_OVEN, 0x62
+.equ WORD_ROW, 12
 
 STRUCT OVEN
 F place, 8
@@ -37,6 +42,22 @@ ENDS
 CONST
 .balign 2
 #include "tables/cooks.inc"
+heats: .asciz "Low\0\0\0\0"
+.asciz "Medium\0"
+.asciz "High\0\0\0"
+.macro WORD most, text
+1: .byte \most
+.asciz "\text"
+.org 1b + WORD_ROW
+.endm
+words: WORD 10, Raw
+WORD 50, Uncooked
+WORD 85, Underdone
+WORD 97, Cooked
+WORD 105, Perfect
+WORD 130, "Well-Done"
+WORD 170, Overcooked
+WORD 255, Burnt
 
 ROOM ovens, OVENS*OVEN_SIZE
 
@@ -89,7 +110,7 @@ END
 FN feed_oven
 mov edi, r12d
 call cook_known
-jc 9f
+jc 8f
 call tile_mine
 cmc
 jnc 9f
@@ -106,6 +127,8 @@ RET
 call oven_add
 clc
 9: RET
+8: AT rsi, cook_no
+GO feed_refuse
 END
 
 FN oven_add, rbp, r12
@@ -185,6 +208,7 @@ mov [rbp + OVEN_events], r12d
 lea rbp, [r14 + rbx * 8 + PLACE_tiles]
 or word ptr [rbp + TILE_flags], TILE_ON
 call oven_shows
+FX lit
 RET
 END
 
@@ -199,6 +223,7 @@ jnz 1b
 mov edx, FIST
 GO oven_add
 2: BUBBLE cook_thrown
+FX charred
 GO oven_off
 9: RET
 END
@@ -217,7 +242,24 @@ mov edi, ebx
 GO tile_send
 END
 
+FN oven_kinds
+xor r8d, r8d
+xor edx, edx
+mov ecx, [rsi + OVEN_count]
+1: movzx eax, word ptr [rsi + rcx * 4 + OVEN_events - 4]
+inc r8d
+sub eax, SPICES
+cmp eax, 4
+ja 2f
+bts edx, eax
+sbb r8d, 0
+2: dec ecx
+jnz 1b
+RET
+END
+
 FN cook_check, rbp, r12, r13
+call oven_kinds
 AT r13, cooks
 1: movzx ebp, word ptr [r13]
 test ebp, ebp
@@ -268,7 +310,7 @@ inc r11d
 jmp 2b
 6: test r12d, r12d
 jnz 1b
-cmp r9d, [rsi + OVEN_count]
+cmp r9d, r8d
 jne 1b
 mov eax, r10d
 xor edx, edx
@@ -303,6 +345,18 @@ cmp r13d, MASTER
 cmove ecx, eax
 cmp r12d, ecx
 jb 8f
+AT rdx, ranks
+mov ecx, ranks_rows
+2: cmp [rdx], bp
+jne 3f
+cmp r12w, [rdx + 2]
+jae 3f
+movzx ebp, word ptr [rdx + 4]
+3: add rdx, 6
+dec ecx
+jnz 2b
+test ebp, ebp
+jz 8f
 cmp ebp, BUNNY
 jne 1f
 mov esi, BILBY_RECIPE
@@ -334,39 +388,167 @@ FEAT F_COOK
 call day_dish
 ITEM_NAME rbp
 BUBBLE cook_done, str rbp, num r12
+FX served
 RET
 8: BUBBLE cook_burnt, num r12
+FX charred
+GO oven_fire
 9: RET
 END
 
-FN oven_extra
+FN oven_fire, rbp
+mov edi, FIRE_IN
+call dice
+test eax, eax
+jnz 9f
+lea rbp, [r14 + rbx * 8 + PLACE_tiles]
+GO fire_light
+9: RET
+END
+
+FN oven_extra, r12, r13
+push rdi
 push rdi
 call oven_find
 pop rdi
+pop rdi
 jc 3f
+mov r12d, eax
 mov eax, [rsi + OVEN_speed]
 stosd
-mov rdx, rdi
+mov r13, rdi
 stosd
-and dword ptr [rdx], 0
+and dword ptr [r13], 0
 mov ecx, [rsi + OVEN_count]
 add rsi, OVEN_events
 1: lodsd
-movzx r8d, ax
-cmp r8d, FIST
+cmp ax, FIST
 je 2f
+movzx r8d, ax
 shr eax, 16
+call oven_dose
 xchg eax, r8d
 stosd
 xchg eax, r8d
 stosd
-add dword ptr [rdx], 2
+add dword ptr [r13], 2
 2: dec ecx
 jnz 1b
 xor eax, eax
-stosq
 stosd
 RET
-3: add rdi, 20
+3: add rdi, 12
+RET
+END
+
+FN oven_dose
+sub eax, r12d
+neg eax
+lea eax, [rax + rax * 2]
+xor edx, edx
+mov r9d, 10
+div r9d
+RET
+END
+
+FN oven_word
+push rax
+push rax
+AT rdx, doneness
+mov ecx, doneness_rows
+call pair_find
+pop rcx
+pop rcx
+AT rsi, nothing
+jc 9f
+movsx edi, ax
+mov eax, edi
+neg eax
+cmovns edi, eax
+imul eax, ecx, 100
+xor edx, edx
+div edi
+mov ecx, 255
+cmp eax, ecx
+cmova eax, ecx
+AT rsi, words
+1: cmp al, [rsi]
+lea rsi, [rsi + WORD_ROW]
+ja 1b
+sub rsi, WORD_ROW - 1
+9: RET
+END
+
+FN oven_page, rbp, r12, r13
+call oven_find
+jnc 1f
+SHOW dlg_oven_cold
+SHOW dlg_shut
+RET
+1: mov rbp, rsi
+mov r12d, eax
+mov ecx, [rbp + OVEN_speed]
+imul edi, ecx, 10
+xor edx, edx
+div edi
+AT rdx, heats
+lea rcx, [rdx + rcx * 8 - 8]
+SHOW dlg_oven_hot, str rcx, num rax
+xor r13d, r13d
+2: movzx edi, word ptr [rbp + r13 * 4 + OVEN_events]
+cmp edi, FIST
+je 3f
+movzx eax, word ptr [rbp + r13 * 4 + OVEN_events + 2]
+call oven_dose
+push rax
+push rax
+call oven_word
+pop rax
+pop rax
+mov ecx, 3
+imul ecx, [rbp + OVEN_speed]
+xor edx, edx
+div ecx
+movzx ecx, word ptr [rbp + r13 * 4 + OVEN_events]
+mov rdx, rcx
+ITEM_NAME rdx
+SHOW dlg_oven_row, num rcx, str rdx, str rsi, num rax
+3: inc r13d
+cmp r13d, [rbp + OVEN_count]
+jb 2b
+SHOW dlg_oven_end
+SHOW dlg_shut
+RET
+END
+
+FN ovens_tick, rbx, rbp, r12
+AT rbp, ovens
+mov r12d, OVENS
+1: cmp [rbp + OVEN_place], r14
+jne 4f
+mov ebx, [rbp + OVEN_tile]
+cmp ebx, [r14 + PLACE_count]
+jae 2f
+movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
+ITEM_AT rax
+cmp byte ptr [rax + ITEM_kind], IS_OVEN
+jne 2f
+test word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_ON
+jz 2f
+mov rsi, rbp
+call oven_time
+jae 3f
+mov edi, ebx
+call tile_send
+jmp 4f
+2: and qword ptr [rbp + OVEN_place], 0
+jmp 4f
+3: FX charred
+and qword ptr [rbp + OVEN_place], 0
+call oven_off
+call oven_fire
+4: add rbp, OVEN_SIZE
+dec r12d
+jnz 1b
 RET
 END

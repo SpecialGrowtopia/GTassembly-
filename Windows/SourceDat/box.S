@@ -56,8 +56,6 @@ je 9f
 cmp ecx, NOTE_MAGNET
 cmove r8d, [rax + MAGNETNOTE_item]
 je 10f
-cmp ecx, NOTE_AUTO
-cmove r8d, [rax + AUTONOTE_gems]
 jmp 6f
 7: mov r8w, [rax + RACENOTE_stock]
 jmp 6f
@@ -69,7 +67,7 @@ or r8w, [rax + DRESSNOTE_worn + 16]
 jmp 6f
 10: shr r8d, 16
 jmp 6f
-3: mov r8d, [rax + VENDNOTE_stock]
+3: mov r8, [rax + VENDNOTE_stock]
 6: test r8, r8
 jnz 5f
 movzx ecx, word ptr [rax + NOTE_size]
@@ -148,12 +146,13 @@ call box_seek
 jc 3f
 movzx ecx, word ptr [rax + GOODNOTE_item]
 movzx edx, word ptr [rax + GOODNOTE_count]
-mov eax, ecx
-ITEM_NAME rax
-SHOW dlg_box_row, num rbp, num rcx, str rax, num rdx
+SHOW dlg_box_row, num rbp, num rcx, num rdx
 inc ebp
 jmp 2b
-3: call box_step
+3: test ebp, ebp
+jz 5f
+SHOW dlg_box_rows
+5: call box_step
 jc 4f
 SHOW dlg_box_step
 4: movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
@@ -165,17 +164,26 @@ SHOW dlg_box_lock
 RET
 END
 
-FN shelf_extra, r12, r13
-mov r12, rdi
-xor r13d, r13d
-1: mov r8d, r13d
-call box_seek
-jc 2f
-movzx ecx, word ptr [rax + GOODNOTE_item]
-mov [r12 + r13 * 4], ecx
-inc r13d
+FN shelf_extra
+lea r8, [rdi + 16]
+mov rdx, [r14 + PLACE_notes + BUF_data]
+add rdx, [r14 + PLACE_notes + BUF_used]
+test rbp, rbp
+jz 3f
+1: cmp rbp, rdx
+jae 3f
+cmp [rbp + NOTE_tile], bx
+jne 3f
+cmp byte ptr [rbp + NOTE_kind], NOTE_GOODS
+jne 2f
+movzx eax, word ptr [rbp + GOODNOTE_item]
+stosd
+cmp rdi, r8
+jae 3f
+2: movzx eax, word ptr [rbp + NOTE_size]
+add rbp, rax
 jmp 1b
-2: lea rdi, [r12 + 16]
+3: mov rdi, r8
 RET
 END
 
@@ -194,15 +202,11 @@ jc 2f
 mov edi, ebx
 call item_tradable
 sbb eax, eax
+neg eax
 shr ebp, 8
 and ebp, 1
-jz 1f
-mov rcx, [r15 + PLAYER_account]
-mov ecx, [rcx + ACCOUNT_id]
-cmp ecx, [r14 + PLACE_owner]
+cmp eax, ebp
 jne 2f
-1: add eax, ebp
-jnz 2f
 RET
 2: BUBBLE box_refused
 stc
@@ -216,7 +220,12 @@ call tile_can
 jc 9f
 call box_rule
 jc 9f
-movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
+test eax, BOX_BOUND
+jz 7f
+call my_id
+cmp eax, [r14 + PLACE_owner]
+jne 8f
+7: movzx eax, word ptr [r14 + rbx * 8 + PLACE_tiles]
 ITEM_AT rax
 cmp byte ptr [rax + ITEM_kind], IS_SAFE
 jne 1f
@@ -270,6 +279,7 @@ mov eax, r12d
 ITEM_NAME rax
 SHOW dlg_box_many, str rax, num r12, num r13, num rbp
 GO page_send
+8: BUBBLE box_refused
 9: RET
 5: KEYNUM item
 jc 9b

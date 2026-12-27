@@ -9,10 +9,6 @@ TABLE relics, 2
 relics_end:
 ENDTABLE
 TABLE veils, 2
-.short RELIC_KEY, 4698
-.short RELIC_PLACED, 4710
-.short RELIC_PAID, 4744
-.short RELIC_LIT, 4706
 .short RELIC_FED, 4712
 veils_end:
 ENDTABLE

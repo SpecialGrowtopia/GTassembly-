@@ -98,7 +98,7 @@ test edx, edx
 jnz 9f
 AT rdx, ping_colors
 lea rdx, [rdx + rcx * 4 - 4]
-NOTICE geiger_ping, str rdx
+BUBBLE geiger_ping, str rdx
 9: ENDEACH
 RET
 END
@@ -174,25 +174,31 @@ RET
 END
 
 FN feed_charger
+AT rsi, charger_only
 cmp r12d, GEIGER_DEAD
-stc
-jne 9f
-cmp word ptr [r14 + rbx * 2 + PLACE_values], 0
-jne 8f
+jne 7f
 call tile_mine
 cmc
 jnc 9f
+AT rsi, charger_used
+cmp word ptr [r14 + rbx * 2 + PLACE_values], 0
+jne 8f
 mov edi, r12d
 or esi, -1
 call bag_change
-jc 8f
+jc 6f
 mov word ptr [r14 + rbx * 2 + PLACE_values], 1
 mov eax, [rip + now_s]
 mov [r14 + rbx * 4 + PLACE_stamps], eax
 TOUCH r14
-8: BUBBLE charger_busy
-clc
+mov edi, ebx
+call tile_send
+BUBBLE charger_on
+FX plugged
+6: clc
 9: RET
+7: GO feed_refuse
+8: GO feed_no
 END
 
 FN charger_hit
@@ -201,17 +207,34 @@ je 9f
 mov eax, [rip + now_s]
 sub eax, [r14 + rbx * 4 + PLACE_stamps]
 cmp eax, CHARGER_TIME
-mov edi, GEIGER
 jae 1f
-mov edi, GEIGER_DEAD
+AT rsi, charger_wait
 test edx, edx
-jz 1f
-BUBBLE charger_busy
-RET
-1: and word ptr [r14 + rbx * 2 + PLACE_values], 0
-TOUCH r14
+jnz 8f
+call charger_empty
+mov edi, GEIGER_DEAD
 mov esi, 1
 mov edx, ebx
 GO drop_tile
+1: mov edi, GEIGER
+mov esi, 1
+call bag_change
+AT rsi, charger_full
+jc 8f
+call charger_empty
+mov edi, GEIGER
+mov esi, 1
+mov edx, ebx
+call fly_mine
+BUBBLE charger_got
+FX charged
 9: RET
+8: GO feed_no
+END
+
+FN charger_empty
+and word ptr [r14 + rbx * 2 + PLACE_values], 0
+TOUCH r14
+mov edi, ebx
+GO tile_send
 END

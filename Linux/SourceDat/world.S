@@ -358,11 +358,13 @@ call world_leave
 mov r14, rbx
 mov [r15 + PLAYER_world], rbx
 mov dword ptr [r15 + PLAYER_state], ON_WORLD
+call key_drop
 mov eax, [rip + now_s]
 mov [r15 + PLAYER_entered], eax
 and dword ptr [r15 + PLAYER_opened], 0
 cmp qword ptr [r14 + LIVE_present], 0
 jne 2f
+and dword ptr [r14 + LIVE_jam_left], 0
 call jams_count
 call haunt_open
 call rule_open
@@ -386,10 +388,7 @@ call main_door
 mov byte ptr [r15 + PLAYER_goal + WORLD_NAME + 1], 0
 SAY me, trade_end
 call map_send
-movzx eax, byte ptr [r14 + PLACE_head + WORLDHEAD_weather]
-mov ecx, 18
-cmp dword ptr [r14 + LIVE_joy], 1500
-cmovae eax, ecx
+call sky_here
 SAY me, weather, big rax
 call spawn_enter
 call haunt_show
@@ -398,6 +397,7 @@ xor esi, esi
 xor edx, edx
 call cam_log
 call match_enter
+call emblem_fresh
 call recent_add
 call sub_daily
 call buzz_enter
@@ -551,5 +551,13 @@ mov [rbx + rcx * 8], r14
 adc ebp, 0
 4: ENDEACH
 mov eax, ebp
+RET
+END
+
+FN sky_here
+movzx eax, byte ptr [r14 + PLACE_head + WORLDHEAD_weather]
+mov ecx, 18
+cmp dword ptr [r14 + LIVE_joy], 1500
+cmovae eax, ecx
 RET
 END

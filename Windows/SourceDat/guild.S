@@ -121,10 +121,10 @@ lea rbp, [rbx + rcx * 8 + ASK_answers + BUF_SIZE]
 test edx, edx
 jnz 2f
 xor eax, eax
-mov ecx, 7
+mov ecx, 8
 rep stosd
 RET
-2: mov ecx, 7
+2: mov ecx, 8
 3: lodsq
 stosd
 dec ecx
@@ -154,7 +154,8 @@ test dword ptr [rbx + JOB_note], ACTED
 jz 1f
 mov edi, r12d
 call guild_fresh
-1: cmp dword ptr [r15 + PLAYER_guild], 0
+1: call guild_seen
+cmp dword ptr [r15 + PLAYER_guild], 0
 jne 2f
 call guild_back
 cmp byte ptr [rbx + ASK_queries], SQL_guild_join + 1
@@ -179,6 +180,23 @@ je 9f
 SAY me, console, str rsi, big 0
 9: mov rdi, rbx
 GO ask_free
+END
+
+FN guild_seen, r14
+cmp byte ptr [rbx + ASK_queries], SQL_guild_add + 1
+jne 1f
+cmp dword ptr [r15 + PLAYER_guild], 0
+je 1f
+mov edi, 5814
+mov esi, 1
+call bag_give
+1: mov r14, [r15 + PLAYER_world]
+test r14, r14
+jz 9f
+mov rdi, [r14 + LIVE_present]
+call emblem_show
+GO emblem_fresh
+9: RET
 END
 
 FN guild_back
@@ -232,7 +250,8 @@ SHOW dlg_guild_note, at guild_words
 je 6f
 SHOW dlg_guild_end
 GO page_send
-6: SHOW dlg_guild_end_lead
+6: SHOW dlg_guild_mascot
+7: SHOW dlg_guild_end_lead
 GO page_send
 END
 
@@ -313,7 +332,10 @@ lea rcx, [r15 + PLAYER_guild_name]
 SHOW dlg_guild_sure, str rcx
 GO page_send
 2: GO guild_act
-5: KEY notice
+5: KEYNUM mascot
+jc 6f
+GO mascot_set
+6: KEY notice
 jc 9f
 mov rdi, rax
 mov esi, GUILD_NOTE

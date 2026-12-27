@@ -31,13 +31,17 @@ mov rbx, rsi
 call move_fair
 jnc 1f
 GO move_fix
-1: mov rax, [rbx + HEAD_x]
+1: call watch_move
+test dword ptr [r15 + PLAYER_state], ON_WORLD
+jz 5f
+mov rax, [rbx + HEAD_x]
 mov [r15 + PLAYER_place_x], rax
 mov ebp, [rbx + HEAD_flags]
 mov [r15 + PLAYER_facing], ebp
 mov eax, [r15 + PLAYER_netid]
 mov [rbx + HEAD_netid], eax
 and dword ptr [rbx + HEAD_length], 0
+and dword ptr [rbx + HEAD_type], 0xff
 mov rax, [rip + now_ms]
 mov rcx, rax
 sub rax, [r15 + PLAYER_said]
@@ -204,6 +208,8 @@ jl 1f
 mov [r15 + PLAYER_fixed], rcx
 mov ecx, [r15 + PLAYER_netid]
 SAY me, set_pos, big rcx, big [r15+PLAYER_place_x]
+mov edi, CHEAT_wall
+GO suspect
 1: RET
 END
 
@@ -254,8 +260,10 @@ mov dword ptr [r15 + PLAYER_health], HEALTH_MOST
 mov ecx, [r15 + PLAYER_netid]
 SAY me, freeze, big rcx, big 2
 mov ecx, [r15 + PLAYER_netid]
-SAY me, killed, big rcx
-mov esi, 2020
+SAY seen, killed, big rcx
+jmp 2f
+1: SAY me, killed, big rcx
+2: mov esi, 2020
 GO spawn_back
 END
 

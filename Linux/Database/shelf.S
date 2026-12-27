@@ -265,6 +265,8 @@ mov rax, [rbx + KEEP_until]
 test rax, rax
 jnz 2f
 lea rax, [rcx + SHELF_LINGER]
+dec r12d
+jmp 3f
 2: dec r12d
 js 5f
 cmp rcx, rax

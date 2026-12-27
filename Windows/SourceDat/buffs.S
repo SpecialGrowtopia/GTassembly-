@@ -1,9 +1,8 @@
 #include "core.inc"
 
-.equ BUFF_SLOTS, 8
 .equ BUFF_SIZE, 12
 .equ WORDS_SIZE, 12
-.equ BUFF_LOOKS, STATUS_HORNS | STATUS_HALO | STATUS_FROZEN | STATUS_ZOMBIE
+.equ BUFF_LOOKS, STATUS_HORNS | STATUS_HALO | STATUS_FROZEN | STATUS_ZOMBIE | STATUS_SHADOW
 .equ VIRUS, 764
 .equ ANTIDOTE, 782
 .equ GAZPACHO, 6908
@@ -37,6 +36,7 @@ words:
 words_end:
 gesture_love: .asciz "/love"
 gesture_dance: .asciz "/dance"
+gesture_troll: .asciz "/troll"
 
 ROOM words_text, words_text_size
 
@@ -231,19 +231,17 @@ stc
 END
 
 FN use_buff
-cmp r12d, 764
-jne 3f
-test dword ptr [r14 + LIVE_jams], JAM_ZOMBIE
-jz 3f
-BUBBLE zombie_off
-stc
-RET
-3: mov edi, r12d
+mov edi, r12d
 call buff_row
 cmp word ptr [rax + 2], 1
 mov rax, r15
-jne 1f
-call who_at
+jb 1f
+je 3f
+mov edi, ebx
+call other_at
+cmovc rax, r15
+jc 1f
+3: call who_at
 jc 2f
 1: push r15
 mov r15, rax

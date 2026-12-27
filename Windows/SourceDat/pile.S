@@ -104,6 +104,7 @@ jc 9f
 3: mov rsi, rbp
 call drop_grab
 jc 8f
+FX drawn
 cmp word ptr [r14 + rbx * 8 + PLACE_tiles], DYNAMO
 je 9f
 mov edi, SNAP

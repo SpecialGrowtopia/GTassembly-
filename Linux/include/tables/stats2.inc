@@ -37,3 +37,5 @@ STAT scrolls
 STAT scroll_at
 STAT dungeon_pass
 STAT dungeon_points
+STAT proto_won
+STAT dungeon_week

@@ -28,9 +28,13 @@
 .equ CARD, 5664
 .equ CARD_DUST, 5662
 .equ CARD_EVERY, 10000
+.equ INFLATER, 4830
 
 CONST
 #include "tables/fairs.inc"
+.if rungs_rows - RUNGS
+.error "fair.S"
+.endif
 
 FN clave_page, rbx, rbp
 AT rbx, tools
@@ -307,9 +311,8 @@ SHOW dlg_gift, str rcx, num rbp, num rax, num r12
 call page_send
 clc
 9: RET
-8: BUBBLE gift_worthless
-clc
-RET
+8: AT rsi, gift_worthless
+GO feed_no
 END
 
 FN on_gift, rbx, rbp, r12, r13
@@ -361,6 +364,11 @@ add [rdx + rcx * 4 + STAT_given], r13d
 TOUCH rdx
 mov eax, [rdx + rcx * 4 + STAT_given]
 BUBBLE gift_thanks, num rax
+cmp word ptr [r14 + rbx * 8 + PLACE_tiles], INFLATER
+je 5f
+FX gift
+RET
+5: FX inflated
 RET
 END
 
@@ -459,6 +467,7 @@ jc 9f
 mov rax, [r15 + PLAYER_account]
 mov [rax + rbp * 4 + STAT_touched], r12d
 TOUCH rax
+FXME luck
 cmp ebx, WOLF_TOTEM
 jne 9f
 GO on_quit_to_exit

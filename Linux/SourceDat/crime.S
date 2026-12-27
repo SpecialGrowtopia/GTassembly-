@@ -2,7 +2,6 @@
 #include "feats.inc"
 #include "tables/table.inc"
 
-.equ CRIME, 2302
 .equ HENCHMAN, 2380
 .equ BOOTS, 9070
 .equ MASK, 7748
@@ -110,6 +109,8 @@ CONST
 fight_empty: .byte 0
 #include "tables/crime.inc"
 .balign 4
+.globl rogue_count
+rogue_count: .long (summons - rogues) / ROGUE_SIZE
 ranks:
 LINK rank_low
 LINK rank_mid
@@ -234,7 +235,7 @@ sub eax, [r14 + rbx * 4 + PLACE_stamps]
 movzx ebp, word ptr [r14 + rbx * 2 + PLACE_values]
 sub ebp, 1
 jb 1f
-cmp ebp, (summons - rogues) / ROGUE_SIZE
+cmp ebp, [rip + rogue_count]
 jae 1f
 cmp eax, CRIME_LASTS
 jb 2f
@@ -623,6 +624,7 @@ call fight_show
 RET
 5: SHOW dlg_fight_lost
 call page_send
+FXME lost
 7: call rogue_name
 TELL crime_lost, str rax
 and dword ptr [rbx + FIGHT_stage], 0
@@ -1164,6 +1166,7 @@ END
 FN fight_over, rbp, r12, r13
 SHOW dlg_fight_won
 call page_send
+FXME won
 and dword ptr [rbx + FIGHT_stage], 0
 call rogue_name
 TELL_WORLD crime_won, str [r15+PLAYER_name], str rax

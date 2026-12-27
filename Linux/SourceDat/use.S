@@ -21,6 +21,12 @@ USE \id, \handler
 .endr
 .endm
 
+.macro USED name, ids:vararg
+.irp id, \ids
+USE \id, fx_\name
+.endr
+.endm
+
 .macro PAINT item, flags, color
 .short \item, \flags
 .long \color
@@ -31,6 +37,9 @@ CONST
 uses:
 #include "tables/uses.inc"
 uses_end:
+used:
+#include "tables/used.inc"
+used_end:
 paints:
 #include "tables/paints.inc"
 .balign 2
@@ -55,6 +64,33 @@ GO link_find
 END
 
 FN tile_use
+mov esi, r12d
+call bag_count
+push rax
+push rax
+call item_use
+mov esi, r12d
+call bag_count
+pop rcx
+pop rcx
+cmp eax, ecx
+jae 1f
+cmp [r15 + PLAYER_world], r14
+jne 1f
+AT rsi, used
+AT rdx, used_end
+mov edi, r12d
+call link_find
+jc 1f
+lea rsi, [rax + 4]
+FOLLOW rsi
+mov rsi, rax
+mov edi, ebx
+GO fx_at
+1: RET
+END
+
+FN item_use
 cmp dword ptr [r14 + LIVE_rule], 8
 jne 6f
 BUBBLE dg_no_items
@@ -83,6 +119,8 @@ jc 4f
 mov edi, r12d
 or esi, -1
 call bag_change
+mov edi, r12d
+call hear_item
 mov edi, ebx
 call tile_send
 call fest_used
@@ -126,8 +164,11 @@ END
 
 FN use_water
 call tile_mine
-jc 1f
-xor word ptr [rbp + TILE_flags], TILE_WET
+jnc 2f
+FX water
+stc
+RET
+2: xor word ptr [rbp + TILE_flags], TILE_WET
 TOUCH r14
 test word ptr [rbp + TILE_flags], TILE_FIRE
 jz 1f
@@ -142,7 +183,11 @@ call tile_mine
 jc 1f
 xor word ptr [rbp + TILE_flags], TILE_GLUED
 TOUCH r14
-clc
+test word ptr [rbp + TILE_flags], TILE_GLUED
+jnz 1f
+mov edi, ebx
+call tile_send
+stc
 1: RET
 END
 
@@ -296,6 +341,8 @@ mov r13, rax
 mov edi, r12d
 call box_open
 jc 2f
+test eax, eax
+jz 2f
 mov edi, 2
 call dice
 lea edi, [rax * 2 + CROWNS]
@@ -307,6 +354,8 @@ mov r15, r13
 mov esi, 1
 call bag_give
 pop r15
+mov edi, r12d
+call hear_item
 stc
 RET
 1: BUBBLE use_on_other

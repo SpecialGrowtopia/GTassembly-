@@ -13,7 +13,8 @@ FN shout, rbx
 mov rbx, rsi
 mov rdi, rsi
 call voice_tape
-lea rdx, [r14 + PLACE_name]
+call place_shown
+mov rdx, rax
 LINE broadcast_message, str [r15+PLAYER_name], str rdx, str rbx
 SAY all, console, str rax, big 0
 AT rdi, out

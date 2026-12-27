@@ -281,6 +281,7 @@ AT rsi, mute_told
 AT rdi, unmute_told
 call deed_line
 SAY me, console, str rax, big 0
+HEAR me, already_used
 ENDEACH
 mov rcx, [rbx + ACCOUNT_profile + PROFILE_muted_until]
 AT rsi, staff_muted
@@ -302,6 +303,7 @@ mov rdi, rbx
 call nuke_check
 jnc 2f
 SAY me, console, str rsi, big 0
+HEAR me, bigboom
 call on_quit_to_exit
 2: ENDEACH
 mov rcx, [rbx + PLACE_head + WORLDHEAD_nuked_until]

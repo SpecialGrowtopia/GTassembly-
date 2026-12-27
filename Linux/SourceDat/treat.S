@@ -44,7 +44,10 @@ movzx edi, word ptr [rbx + 4]
 mov esi, 1
 call row_put
 call rows_trade
-stc
+jc 7f
+mov edi, r12d
+call hear_item
+7: stc
 RET
 8: movzx ecx, word ptr [rbx + 4]
 ITEM_NAME rcx
@@ -116,6 +119,7 @@ add word ptr [r14 + rbx * 2 + PLACE_values], WELL_TAKES
 TOUCH r14
 movzx eax, word ptr [r14 + rbx * 2 + PLACE_values]
 BUBBLE well_took, num rax
+FX water
 7: clc
 9: RET
 8: BUBBLE wish_full
@@ -131,6 +135,7 @@ mov word ptr [rbp], DRY_WELL
 TOUCH r14
 mov edi, ebx
 call tile_send
+FX luck
 mov edi, WELL
 call pull
 push rdx
@@ -144,10 +149,15 @@ GO rare_tell
 9: RET
 END
 
-FN juice_tap, rbx, rbp
+FN juice_find
 lea eax, [rdi - JUICE_TAP]
 cmp eax, JUICER - JUICE_TAP + 1
 cmc
+RET
+END
+
+FN juice_tap, rbx, rbp
+call juice_find
 jc 9f
 call page_begin
 SHOW dlg_juice

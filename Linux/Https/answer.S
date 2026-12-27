@@ -13,6 +13,9 @@ LINK \handler
 CONST
 page: .incbin "Https/page.html"
 .byte 0
+.if . - page > REPLY_LIMIT - 256
+.error "page.html is too big"
+.endif
 routes:
 ROUTE "/growtopia/server_data.php", 0, answer_data
 ROUTE "/player/login/dashboard", 0, answer_page

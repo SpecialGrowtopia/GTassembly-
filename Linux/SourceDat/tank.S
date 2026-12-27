@@ -5,22 +5,8 @@
 .equ IS_MOUNT, 0x57
 .equ IS_TRAINER, 0x6D
 .equ CRAB_MOUNT, 6328
-.equ POOL_MOST, 10
 .equ GLOW, 0x10
 .equ FISH_ROW, 6
-
-STRUCT CATCH
-F item, 2
-F size, 1
-F spare, 1
-ENDS
-
-STRUCT POOL
-F glow, 1
-F count, 1
-F spare, 2
-F fish, POOL_MOST * CATCH_SIZE
-ENDS
 
 FN pool_mine
 mov edi, ebx
@@ -219,14 +205,15 @@ stosb
 movzx ecx, byte ptr [rsi + POOL_count]
 lea eax, [rcx * 2]
 stosd
-1: movzx eax, word ptr [rsi + POOL_fish + CATCH_item]
+1: mov r8, rdi
+dec ecx
+js 2f
+movzx eax, word ptr [rsi + POOL_fish + CATCH_item]
 stosd
 movzx eax, byte ptr [rsi + POOL_fish + CATCH_size]
 stosd
 add rsi, CATCH_SIZE
-dec ecx
-jnz 1b
-mov r8, rdi
+jmp 1b
 2: mov rdi, r8
 RET
 END

@@ -22,3 +22,10 @@ FEED 5998, piece_poke
 FEED 6000, piece_poke
 FEED 15598, bouncer_poke
 FEED 15600, booth_poke
+FEED 1508, page_poke
+FEED 3194, page_poke
+FEED 3212, page_poke
+FEED 3558, page_poke
+FEED 3724, page_poke
+FEED 9022, page_poke
+FEED 12826, page_poke

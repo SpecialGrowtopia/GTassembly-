@@ -1,5 +1,8 @@
 #include "core.inc"
 #include "queries.inc"
+#include "game.inc"
+#include "play.inc"
+#include "worm.inc"
 #include "tables/table.inc"
 
 CONST
@@ -360,6 +363,22 @@ pcmpeqb xmm0, xmm2
 pmovmskb eax, xmm0
 cmp eax, 0xffff
 jne 9f
+mov ecx, [rbx + PLACE_count]
+10: movzx eax, word ptr [rbx + rcx * 8 + PLACE_tiles - 8]
+mov r8d, [rip + item_count]
+cmp eax, WALLPAPER
+je 11f
+cmp eax, STUFF
+je 11f
+cmp eax, CRIME
+jne 12f
+mov r8d, [rip + rogue_count]
+inc r8d
+11: cmp [rbx + rcx * 2 + PLACE_values - 2], r8w
+jb 12f
+and word ptr [rbx + rcx * 2 + PLACE_values - 2], 0
+12: dec ecx
+jnz 10b
 mov ecx, [rbx + PLACE_drop_count]
 lea rax, [rbx + PLACE_drops]
 mov r9d, [rip + item_count]
@@ -397,35 +416,77 @@ RET
 RET
 END
 
-CONST
-note_least: .byte PERSONNOTE_SIZE, DOORNOTE_SIZE, NOTE_SIZE, LOCKNOTE_SIZE, VENDNOTE_SIZE, GOODNOTE_SIZE, SAFENOTE_SIZE, AUTONOTE_SIZE, BIDNOTE_SIZE, OWEDNOTE_SIZE, RACENOTE_SIZE, WONNOTE_SIZE, CAGENOTE_SIZE, BOTNOTE_SIZE
-.equ NOTE_ITEMS, 1 << NOTE_VEND | 1 << NOTE_GOODS | 1 << NOTE_AUTO | 1 << NOTE_BID | 1 << NOTE_OWED | 1 << NOTE_RACE
+.equ LIMIT, 0
+.equ KNOWN, 1
+.equ UPTO, 2
+.equ FITS, 3
+.equ ITEM, 4
 
-FN note_check
-movzx ecx, byte ptr [rsi + NOTE_kind]
-cmp ecx, NOTE_BOT + 1
-jae 1f
-AT r8, note_least
-movzx r8d, byte ptr [r8 + rcx]
+.macro RULE test, kind, at, most=0
+.byte \kind, \test
+.short \at, \most
+.endm
+
+.macro SIZED kind, least, most=NOTE_LARGE
+RULE LIMIT, \kind, \least, \most
+.endm
+
+CONST
+note_rules:
+#include "tables/notes.inc"
+note_rules_end:
+
+FN note_check, rdx, rdi
+mov cl, [rsi + NOTE_kind]
+AT rdx, note_rules
+1: cmp [rdx], cl
+jne 2f
+movzx r8d, word ptr [rdx + 2]
+movzx r9d, word ptr [rdx + 4]
+movzx r10d, byte ptr [rdx + 1]
+lea rdi, [rsi + r8]
+cmp r10d, UPTO
+ja 4f
+je 3f
+cmp r10d, KNOWN
+je 5f
 cmp eax, r8d
-jb 1f
-mov r8d, NOTE_ITEMS
-bt r8d, ecx
-jc 2f
-cmp ecx, NOTE_DOOR
+jb 9f
+cmp r9d, eax
+jb 9f
+2: add rdx, 6
+AT r8, note_rules_end
+cmp rdx, r8
+jb 1b
+cmp cl, NOTE_DOOR
 clc
-jne 1f
+jne 9f
 movzx ecx, byte ptr [rsi + DOORNOTE_label]
 movzx r8d, byte ptr [rsi + DOORNOTE_target]
 add ecx, r8d
 mov r8b, [rsi + DOORNOTE_id]
 lea ecx, [rcx + r8 + DOORNOTE_SIZE]
 cmp eax, ecx
-1: RET
-2: movzx ecx, word ptr [rsi + NOTE_body]
-cmp ecx, [rip + item_count]
-cmc
-RET
+9: RET
+3: cmp r9b, [rdi]
+jae 2b
+mov byte ptr [rdi], 0
+jmp 2b
+4: cmp r10d, ITEM
+je 5f
+movzx r8d, word ptr [rdi]
+add r8d, r9d
+cmp eax, r8d
+jb 9b
+jmp 2b
+5: movzx r8d, word ptr [rdi]
+cmp r8d, [rip + item_count]
+jb 2b
+cmp r10d, KNOWN
+stc
+je 9b
+mov word ptr [rdi], 0
+jmp 2b
 END
 
 FN owed_send, rbx, r14
@@ -466,6 +527,16 @@ lea rdx, [rsi + 4]
 lea rsi, [rsi + rax + 4]
 RET
 END
+
+.macro SPAN stat, count=0, least=0, mask=-1
+.long STAT_\stat, \mask, \least, \count
+.endm
+
+CONST
+.balign 4
+spans:
+#include "tables/spans.inc"
+spans_end:
 
 FN account_unpack, rbx, rbp, r12, r13
 mov r12, rdi
@@ -562,7 +633,22 @@ call score_known
 jne 1f
 mov ax, [rbx + ACCOUNT_level]
 mov [rbx + ACCOUNT_profile + PROFILE_rewarded], ax
-1: call row_blob
+1: AT rcx, spans
+4: mov edx, [rcx]
+mov edi, [rbx + rdx]
+and edi, [rcx + 4]
+sub edi, [rcx + 8]
+mov r8d, [rcx + 12]
+test r8d, r8d
+cmovz r8d, [rip + item_count]
+cmp edi, r8d
+jb 5f
+and dword ptr [rbx + rdx], 0
+5: add rcx, 16
+AT r8, spans_end
+cmp rcx, r8
+jb 4b
+call row_blob
 push rax
 push rdx
 lodsq

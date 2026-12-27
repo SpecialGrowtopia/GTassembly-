@@ -8,9 +8,10 @@ F beam_way, 8
 F beam_at, 8
 F ghost_at, 8
 F mind_at, 8
+F chose_at, 8
 F gesture_at, 8
 F gesture
-F spare_haunt
+F chosen
 .endif
 .ifc \struct,LIVE
 F ghosts, GHOSTS * GHOST_ROOM

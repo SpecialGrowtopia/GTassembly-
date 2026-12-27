@@ -31,11 +31,14 @@ neg eax
 mov [rsi + 12], eax
 lea edx, [rbp + 2]
 call goods_trade
+mov eax, 0
 jc 8f
+FXME open
 mov edi, r12d
 call rare_tell
 mov edi, 1
 call xp_give
+mov eax, 1
 8: clc
 9: RET
 END
@@ -47,6 +50,8 @@ jc 1f
 AT rsi, prize_rows
 mov edx, ebx
 call changes_list
+cmp byte ptr [rax], 0
+je 1f
 NOTICE box_opened, str rax
 clc
 1: RET
@@ -149,6 +154,47 @@ jnc 1f
 mov edi, ebx
 GO swap_open
 1: RET
+END
+
+FN goods_part, rbx
+mov ebx, edi
+mov esi, edi
+call bag_count
+jc 9f
+mov eax, ebx
+ITEM_AT rax
+cmp byte ptr [rax + ITEM_kind], IS_PART
+stc
+jne 9f
+mov edi, ebx
+call use_find
+jnc 9f
+mov edi, ebx
+call title_find
+jnc 9f
+mov edi, ebx
+GO juice_find
+9: RET
+END
+
+FN on_info_use, rbx
+test r14, r14
+jz 9f
+KEY button
+jc 9f
+cmp byte ptr [rax], 'u'
+jne 9f
+KEYNUM itemID
+jc 9f
+cmp eax, [rip + item_count]
+jae 9f
+mov ebx, eax
+mov edi, eax
+call goods_part
+jc 9f
+mov edi, ebx
+GO goods_tap
+9: RET
 END
 
 FN goods_tap, rbx, rbp, r12, r13

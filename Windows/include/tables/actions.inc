@@ -5,7 +5,7 @@ ACTION enter_game, on_enter_game, ON_MENU, login, 1024, 2
 ACTION quit, player_quit, ON_ANY, free, 1024, 2
 ACTION refresh_item_data, items_send, ON_IN, item_file, 1024, 2
 ACTION dialog_return, on_dialog, ON_IN, dialog, 8192, 2
-ACTION ui_ready, on_panel_ready, ON_IN, general, 1024, 2
+ACTION ui_here, on_panel_ready, ON_IN, general, 1024, 2
 ACTION ui_closed, on_panel_closed, ON_WORLD, general, 1024, 2
 
 ACTION join_request, on_join_request, ON_IN, free, 1024, 2
@@ -40,7 +40,12 @@ ACTION worldlock_storage_modify_amount, on_vault_change, ON_IN, general, 1024, 2
 ACTION eventmenu, system_later, ON_IN, general, 1024, 2
 ACTION dailychallengemenu, system_later, ON_IN, general, 1024, 2
 ACTION openPiggyBank, system_later, ON_IN, general, 1024, 2
-ACTION showdungeonsui, system_later, ON_IN, general, 1024, 2
+ACTION showdungeonsui, dungeon_page, ON_WORLD, general, 1024, 2
+ACTION startdungeonbtn, dungeon_new, ON_WORLD, general, 1024, 2
+ACTION showdungeoninvitefriends, dungeon_party, ON_WORLD, general, 1024, 2
+ACTION purchase_dungeon_scroll, dungeon_sale, ON_WORLD, general, 1024, 2
+ACTION purchase_dungeon_pass, dungeon_sale, ON_WORLD, general, 1024, 2
+ACTION dungeonleaderboard_getrange, dungeon_board, ON_IN, general, 1024, 2
 ACTION show_mailbox_ui, system_later, ON_IN, general, 1024, 2
 ACTION show_auction_ui, system_later, ON_IN, general, 1024, 2
 ACTION show_bingo_ui, system_later, ON_IN, general, 1024, 2
@@ -55,6 +60,6 @@ ACTION dailyrewardmenu, system_later, ON_IN, general, 1024, 2
 ACTION show_fruit_mixer_dialog, system_later, ON_IN, general, 1024, 2
 ACTION claimprogressbar, system_later, ON_IN, general, 1024, 2
 ACTION battlepasspopup, system_later, ON_IN, general, 1024, 2
-ACTION showscrollspurchaseui, system_later, ON_IN, general, 1024, 2
-ACTION showdungeonpasspurchaseui, system_later, ON_IN, general, 1024, 2
+ACTION showscrollspurchaseui, dungeon_sale, ON_WORLD, general, 1024, 2
+ACTION showdungeonpasspurchaseui, dungeon_sale, ON_WORLD, general, 1024, 2
 ACTION showredeemcodewindow, system_later, ON_IN, general, 1024, 2

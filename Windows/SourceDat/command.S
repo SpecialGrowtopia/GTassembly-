@@ -22,13 +22,17 @@ stc
 2: RET
 END
 
-FN on_gesture
+FN on_gesture, rbx
+mov rbx, rdi
 mov eax, [rdi]
 mov [r15 + PLAYER_gesture], eax
 mov rax, [rip + now_ms]
 mov [r15 + PLAYER_gesture_at], rax
 mov ecx, [r15 + PLAYER_netid]
-SAY seen, gesture, big rcx, str rdi
+SAY seen, gesture, big rcx, str rbx
+mov rdi, rbx
+call dance_lead
+mov rdi, rbx
 GO board_hear
 END
 

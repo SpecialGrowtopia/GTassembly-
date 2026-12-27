@@ -75,8 +75,11 @@ jz 8f
 add edi, BUNNY_PULL - 1
 call pull
 mov edx, ebx
-GO drop_tile
+call drop_tile
+FX hatch
+RET
 8: BUBBLE egg_splat
+FX egg
 9: RET
 END
 
@@ -181,5 +184,6 @@ movzx edi, word ptr [r13 + 2]
 mov esi, 1
 call prize_give
 pop r15
+FX egg
 RET
 END

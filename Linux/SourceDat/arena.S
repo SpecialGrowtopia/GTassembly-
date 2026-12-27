@@ -25,6 +25,7 @@ movzx eax, byte ptr [\who + PET_amts + \effect]
 
 CONST
 #include "tables/pets.inc"
+arena_skies: .byte 26, 24, 25, 27
 .balign 4
 op_acts:
 .irp n, rand, wild, static, grow, eat, zap, need, last, prec, vs, clean, heal, mend, back, mind, wish, throw, sky, drain, push, splash, spill, cold, spirit
@@ -48,14 +49,6 @@ stc
 RET
 2: mov eax, ecx
 RET
-END
-
-FN row_word
-imul eax, eax, PETROW_SIZE
-AT rdx, pets
-add rdx, rax
-xor ecx, ecx
-GO row_text
 END
 
 FN pet_word
@@ -138,11 +131,13 @@ jnc 2f
 mov r8d, 1
 sub ecx, 2
 cmovle ecx, r8d
-2: cmp eax, E_BOOST
+2: cmp eax, E_TOAST
+je 4f
+cmp eax, E_BOOST
 jne 3f
-cmp byte ptr [rdi + PET_secs + E_BOOST], 0
+4: cmp byte ptr [rdi + rax + PET_secs], 0
 je 3f
-movzx r8d, byte ptr [rdi + PET_amts + E_BOOST]
+movzx r8d, byte ptr [rdi + rax + PET_amts]
 add edx, r8d
 mov r8d, 250
 cmp edx, r8d
@@ -220,9 +215,7 @@ movd xmm0, ecx
 movd xmm1, dword ptr [rax + PET_cool]
 pmaxub xmm0, xmm1
 movd dword ptr [rax + PET_cool], xmm0
-3: mov rax, [rbx + SIDE_home]
-mov dword ptr [rax + ARENA_dirty], 1
-clc
+3: clc
 RET
 9: stc
 RET
@@ -357,8 +350,6 @@ AT r13, pets
 add r13, rax
 test byte ptr [r13 + PETROW_flags], PASSIVE
 jnz 9f
-inc ecx
-mov [r12 + SIDE_last], ecx
 movzx eax, byte ptr [r13 + PETROW_cool]
 mov ecx, 1
 bt dword ptr [rbx + PET_traits], T_WIND
@@ -371,8 +362,8 @@ add al, [rbx + PET_amts + E_CHILL]
 sbb ecx, ecx
 or eax, ecx
 2: mov [rbx + rsi + PET_cool], al
-mov rax, [r12 + SIDE_home]
-mov dword ptr [rax + ARENA_dirty], 1
+movzx eax, al
+mov [r12 + SIDE_wait], eax
 xor eax, eax
 mov [r12 + SIDE_dealt], eax
 mov [r12 + SIDE_result], eax
@@ -392,7 +383,8 @@ jb 8f
 je 4f
 mov byte ptr [rbx + PET_secs + E_POSSESS], 0
 mov rbp, rbx
-4: xor esi, esi
+4: call ring_cast
+xor esi, esi
 call ops_run
 cmp dword ptr [r12 + SIDE_result], 0
 jne 5f
@@ -401,13 +393,35 @@ je 6f
 call bite
 6: mov esi, 1
 call ops_run
+cmp dword ptr [r12 + SIDE_result], 0
 5: clc
 RET
 8: mov dword ptr [r12 + SIDE_result], 4
+call ring_cast
 clc
 RET
 9: stc
 RET
+END
+
+FN arena_sky, rbp
+mov ebp, eax
+.irp side, 0, SIDE_SIZE
+cmp qword ptr [rbx + \side + SIDE_who], 0
+je 1f
+SAY_TO [rbx+\side+SIDE_who], weather, big rbp
+1:
+.endr
+RET
+END
+
+FN arena_clear
+cmp dword ptr [rbx + ARENA_sky_left], 0
+je 1f
+and dword ptr [rbx + ARENA_sky_left], 0
+call sky_here
+GO arena_sky
+1: RET
 END
 
 FN ops_run
@@ -643,11 +657,13 @@ GO op_splash
 1: RET
 END
 
-FN op_sky
-mov rax, [r12 + SIDE_home]
-mov [rax + ARENA_sky], edx
-mov [rax + ARENA_sky_left], ecx
-RET
+FN op_sky, rbx
+mov rbx, [r12 + SIDE_home]
+mov [rbx + ARENA_sky], edx
+mov [rbx + ARENA_sky_left], ecx
+AT rax, arena_skies
+movzx eax, byte ptr [rax + rdx]
+GO arena_sky
 END
 
 FN op_drain
@@ -716,20 +732,6 @@ movups [rax + PET_amts + BAD], xmm4
 1: RET
 END
 
-FN vector_down
-pxor xmm3, xmm3
-movdqa xmm2, xmm0
-psubusb xmm0, xmm1
-pcmpeqb xmm2, xmm3
-pcmpeqb xmm3, xmm0
-pmovmskb eax, xmm2
-pmovmskb ecx, xmm3
-cmp eax, ecx
-je 1f
-mov dword ptr [rbx + ARENA_dirty], 1
-1: RET
-END
-
 FN pet_second
 mov ecx, 0x010101
 cmp byte ptr [rbp + PET_secs + E_HASTE], 0
@@ -742,7 +744,7 @@ jz 2f
 xor ecx, ecx
 2: movd xmm0, dword ptr [rbp + PET_cool]
 movd xmm1, ecx
-call vector_down
+psubusb xmm0, xmm1
 movd dword ptr [rbp + PET_cool], xmm0
 mov rdi, rbp
 cmp byte ptr [rbp + PET_secs + E_SPORE], 1
@@ -765,8 +767,12 @@ mov ecx, 3
 div ecx
 test edx, edx
 jnz 3f
+mov rdi, [r12 + SIDE_foe]
+call pet_active
+mov rdi, rax
 movzx esi, byte ptr [rbp + PET_amts + E_TOAST]
 call pet_hurt
+mov rdi, rbp
 3: cmp byte ptr [rbp + PET_secs + E_REGEN], 0
 je 3f
 movzx esi, byte ptr [rbp + PET_amts + E_REGEN]
@@ -796,10 +802,10 @@ call pet_heal
 pxor xmm1, xmm1
 psubb xmm1, xmm4
 movups xmm0, [rbp + PET_secs]
-call vector_down
+psubusb xmm0, xmm1
 movups [rbp + PET_secs], xmm0
 movups xmm0, [rbp + PET_secs + BAD]
-call vector_down
+psubusb xmm0, xmm1
 movups [rbp + PET_secs + BAD], xmm0
 cmp byte ptr [rbp + PET_duck], 1
 cmc
@@ -848,6 +854,10 @@ call pet_second
 2: inc r13d
 cmp r13d, 4
 jb 1b
+cmp dword ptr [rbx + ARENA_sky_left], 1
+jne 3f
+call arena_clear
+3:
 .irp n, SIDE_swap, SIDE_SIZE + SIDE_swap, ARENA_sky_left
 lea rdi, [rbx + \n]
 call count_down
@@ -927,6 +937,9 @@ END
 
 FN arena_end, rbp, r12, r13, r15
 mov r13d, esi
+call arena_clear
+call ring_sync
+call ring_over
 xor r12d, r12d
 xor eax, eax
 xchg rax, [rbx + ARENA_place]
@@ -1006,27 +1019,11 @@ sbb esi, esi
 add esi, 2
 2: call arena_end
 jmp 4f
-3: call arena_show
+3: call ring_sync
 4: add rbx, ARENA_SIZE
 dec ebp
 jnz 1b
 RET
-END
-
-FN arena_show, r15
-xor eax, eax
-xchg eax, [rbx + ARENA_dirty]
-test eax, eax
-jz 2f
-mov r15, [rbx + SIDE_who]
-mov rdi, rbx
-call arena_side
-mov r15, [rbx + SIDE_SIZE + SIDE_who]
-test r15, r15
-jz 2f
-lea rdi, [rbx + SIDE_SIZE]
-call arena_side
-2: RET
 END
 
 FN arena_open, rbx, rbp, r12, r13
@@ -1048,7 +1045,6 @@ mov ecx, ARENA_SIZE / 4
 rep stosd
 mov [rbx + ARENA_place], r14
 mov [rbx + ARENA_tile], r13d
-mov dword ptr [rbx + ARENA_dirty], 1
 lea rax, [rbx + SIDE_SIZE]
 mov [rbx + SIDE_foe], rax
 mov [rax + SIDE_foe], rbx
@@ -1085,7 +1081,8 @@ inc ebp
 cmp ebp, 2
 jb 4b
 add rsp, 8
-6: call arena_show
+6: call ring_new
+7: call ring_sync
 clc
 RET
 END
@@ -1102,45 +1099,18 @@ lea rsi, [rbp + STAT_pets + 8]
 GO pet_build
 END
 
-FN on_arena, rbx, rbp
-mov rbp, [r15 + PLAYER_side]
-test rbp, rbp
-jz 9f
-mov rbx, [rbp + SIDE_home]
-KEY button
-jc 9f
-movzx ecx, byte ptr [rax]
-movzx esi, byte ptr [rax + 1]
-mov rdi, rbp
-cmp ecx, 'k'
-jne 1f
-sub esi, '0'
-call cast
-jmp 3f
-1: cmp ecx, 's'
-jne 2f
-call swap_try
-3: jc 4f
-call arena_settle
-jc 9f
-call arena_show
-RET
-4: mov rdi, rbp
-GO arena_side
-2: cmp ecx, 'q'
-jne 9f
-call arena_quit
-9: RET
-END
-
 FN arena_quit, rbx
 mov rbx, [r15 + PLAYER_side]
 test rbx, rbx
 jz 1f
-and qword ptr [r15 + PLAYER_side], 0
-and qword ptr [rbx + SIDE_who], 0
-mov rax, rbx
+push rbx
+push rbx
 mov rbx, [rbx + SIDE_home]
+call arena_clear
+pop rax
+pop rax
+and qword ptr [r15 + PLAYER_side], 0
+and qword ptr [rax + SIDE_who], 0
 xor esi, esi
 cmp rax, rbx
 setne sil

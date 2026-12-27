@@ -206,7 +206,10 @@ sub edi, ebx
 mov [rcx + rax * 4], edi
 and dword ptr [rsi], 0
 jmp take_skip
-4: add r12, ITEM_SIZE
+4: cmp byte ptr [r12 + ITEM_kind], IS_ANCES
+jne 8f
+mov byte ptr [r12 + ITEM_wear], SLOT_ANCES
+8: add r12, ITEM_SIZE
 inc ebp
 cmp ebp, r13d
 jb 1b

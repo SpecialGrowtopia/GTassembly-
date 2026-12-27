@@ -5,3 +5,5 @@ PACKET 0x0A, on_use_item, ON_WORLD, general, 0
 PACKET 0x0B, on_pickup, ON_WORLD, pickup, 0
 PACKET 0x12, on_icon, ON_WORLD, general, 0
 PACKET 0x1A, player_quit, ON_ANY, free, 0
+PACKET 0x21, on_battle, ON_WORLD, general, 0
+PACKET 0x2E, on_slime, ON_WORLD, general, 0

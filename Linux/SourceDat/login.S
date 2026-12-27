@@ -21,6 +21,7 @@ jc 9f
 test rax, rax
 jle 9f
 mov dword ptr [r15 + PLAYER_state], ON_WAIT
+call device_read
 KEY game_version
 AT rsi, nothing
 cmovnc rsi, rax
@@ -322,8 +323,10 @@ mov rdi, rbx
 call score_roll
 xor edi, edi
 call look_count
+call worn_mark
 call taped_check
 call logon_accept
+call device_check
 GO keep_now
 9: RET
 END

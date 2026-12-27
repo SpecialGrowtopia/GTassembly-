@@ -132,13 +132,20 @@ mov r12d, ecx
 ITEM_NAME r12
 movzx r8d, word ptr [rbp + MAGNETNOTE_count]
 movzx r9d, word ptr [rbp + MAGNETNOTE_most]
-SHOW dlg_magnet, str r12, num rcx, num r8, num r9
+AT rdx, magnet_works
+AT rax, magnet_filled
+cmp r8d, r9d
+cmove rdx, rax
+AT rax, magnet_paused
+test byte ptr [rbp + MAGNETNOTE_flags], PAUSED
+cmovnz rdx, rax
+SHOW dlg_magnet, str r12, num rcx, sum r8, sum r9, str rdx
 call magnet_boss
 jc 3f
 movzx eax, byte ptr [rbp + MAGNETNOTE_flags]
 and eax, PAUSED
 xor eax, PAUSED
-SHOW dlg_magnet_do, num rax, str r12
+SHOW dlg_magnet_do, num rax
 movzx esi, word ptr [rbp + MAGNETNOTE_item]
 call bag_count
 jc 2f
@@ -150,12 +157,20 @@ cmove rsi, rax
 SHOW
 3: cmp word ptr [r14 + rbx * 8 + PLACE_tiles], MAGPLANT
 jne 4f
-SHOW dlg_magnet_remote, str r12
+SHOW dlg_magnet_remote
 4: SHOW dlg_magnet_end
 RET
 1: call magnet_boss
 jc 5f
-SHOW dlg_magnet_pick
+movzx ecx, word ptr [r14 + rbx * 8 + PLACE_tiles]
+AT rsi, magnet_any_hint
+AT rax, magnet_seed_hint
+cmp ecx, BEACON
+cmove rsi, rax
+AT rax, magnet_block_hint
+cmp ecx, TESSERACT
+cmove rsi, rax
+SHOW dlg_magnet_pick, str rsi
 RET
 5: SHOW dlg_magnet_idle
 RET
@@ -206,7 +221,7 @@ setne al
 cmp ecx, TESSERACT
 sete dl
 cmp al, dl
-jne 6f
+jne 18f
 2: mov edi, ebx
 mov esi, NOTE_MAGNET
 mov edx, MAGNETNOTE_SIZE - NOTE_SIZE
@@ -253,7 +268,7 @@ mov rdi, rbp
 call note_cut
 jmp 8f
 13: call magnet_room
-jz 9f
+jz 20f
 mov r13d, 1
 jmp 17f
 14: call magnet_hands
@@ -277,7 +292,12 @@ mov edi, r12d
 call bag_change
 jc 9f
 add [rbp + MAGNETNOTE_count], r13w
-jmp 8f
+mov edi, ebx
+call tile_saved
+call keep_now
+ITEM_NAME r12
+BUBBLE magnet_added, num r13, str r12
+RET
 5: call magnet_hands
 jz 16f
 mov r13d, eax
@@ -293,6 +313,12 @@ mov esi, r13d
 call bag_change
 jc 16f
 sub [rbp + MAGNETNOTE_count], r13w
+mov edi, ebx
+call tile_saved
+call keep_now
+ITEM_NAME r12
+BUBBLE magnet_took, num r13, str r12
+RET
 8: call jams_count
 mov edi, ebx
 call tile_saved
@@ -301,6 +327,14 @@ mov edi, ebx
 GO tile_wrench
 6: BUBBLE magnet_wrong
 9: RET
+18: test dl, dl
+jz 19f
+BUBBLE magnet_blocks_only
+RET
+19: BUBBLE magnet_seeds_only
+RET
+20: BUBBLE magnet_filled
+RET
 7: cmp word ptr [r14 + rbx * 8 + PLACE_tiles], MAGPLANT
 jne 9b
 call remote_lose
@@ -383,14 +417,12 @@ je 5f
 movzx r12d, word ptr [rax + MAGNETNOTE_item]
 mov r13, r12
 ITEM_AT r13
+call put_way
+jc 3f
 mov [r15 + PLAYER_planting], r12d
-AT rax, tile_put
-AT rcx, seed_put
-cmp byte ptr [r13 + ITEM_kind], IS_SEED
-cmove rax, rcx
 call rax
 and dword ptr [r15 + PLAYER_planting], 0
-RET
+3: RET
 4: call remote_lose
 BUBBLE magnet_unlinked
 RET

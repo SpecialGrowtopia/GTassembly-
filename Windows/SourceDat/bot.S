@@ -366,12 +366,10 @@ RET
 END
 
 FN bot_extra, rbp
-push rdi
-call bot_note
-pop rdi
-mov rdx, rax
-mov eax, 0
-jc 1f
+mov rdx, rbp
+xor eax, eax
+test rdx, rdx
+jz 1f
 mov al, [rdx + BOTNOTE_count]
 1: stosd
 mov ebp, eax

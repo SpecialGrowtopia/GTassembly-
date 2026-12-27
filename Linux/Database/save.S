@@ -37,8 +37,8 @@ ROOM keep_broken, 4, 4
 
 FN keep_touch
 mov byte ptr [rdi + KEEP_changed], 1
-mov rax, [rip + keep_list]
-mov [rdi + KEEP_next], rax
+push qword ptr [rip + keep_list]
+pop qword ptr [rdi + KEEP_next]
 mov [rip + keep_list], rdi
 RET
 END

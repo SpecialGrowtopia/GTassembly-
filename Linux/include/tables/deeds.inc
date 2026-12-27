@@ -21,4 +21,5 @@ DEED setname, setname, deed_name, RENAME, TEXT, PLAYER
 DEED fakename, fakename, deed_alias, RENAME, TEXT, PLAYER, 0
 DEED title, settitle, deed_alias, RENAME, TEXT, PLAYER, 1
 DEED panel, panel, deed_panel, STAFF, HOURS, PLAYER, 0, LOOK
+DEED logs, logs, deed_logs, STAFF, NOTHING, PLAYER
 PRESS save, value, deed_save, STAFF, FORM, PLAYER

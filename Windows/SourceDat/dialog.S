@@ -31,6 +31,9 @@ BUTTON report_player, report_send, 1
 BUTTON guild_invite, guild_call, 1
 BUTTON pet_fight, pet_call, 1
 BUTTON surgery, op_on_player, 1
+BUTTON transform, shape_open
+BUTTON title_edit, title_open
+BUTTON emojis, emojis_open
 popup_buttons_end:
 effects:
 EFFECT STATUS_TAPED, player_effect_taped
@@ -96,6 +99,11 @@ movzx edi, word ptr [r15 + PLAYER_offers]
 call lock_name
 SHOW dlg_self_accept, str rax
 1: SHOW dlg_self_menu
+xor edi, edi
+call shape_find
+jc 4f
+SHOW dlg_self_shape
+4:
 SHOW_ROWS dlg_self_tile, dlg_self_tiles_first
 SHOW dlg_self_awards, num 0, num 0
 SHOW_ROWS dlg_self_tile, dlg_self_tiles_last

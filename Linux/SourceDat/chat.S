@@ -301,5 +301,6 @@ call voice_tape
 TELL message_to, str [rbx+PLAYER_name], str rbp
 LINE message_from, str [r15+PLAYER_name], str rbp
 SAY_TO rbx, console, str rax, big 0
+HEAR_TO rbx, msg
 9: RET
 END

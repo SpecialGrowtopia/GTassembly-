@@ -3,11 +3,15 @@
 
 .equ PUFFS, 256
 .equ PUFFS_EACH, 32
-.equ PUFF_LIFE, 150
+.equ PUFF_LIFE, 99
+.equ PUFF_AGAIN, 400
+.equ LAUNCH_NEAR, 2
 .equ VENT_LIFE, 30
 .equ HOLD_LIFE, 20
 .equ LAMP_AGE, 5
-.equ STEAM_EFFECT, 0x96
+.equ SHOW_VALVE, 1
+.equ SHOW_VENT, 3
+.equ SHOW_SPENT, 15
 .equ TURNED, TILE_ON | TILE_FLIPPED
 .equ STOMPER, 3270
 .equ REVOLVER, 3496
@@ -25,8 +29,10 @@
 .equ RULE_RANDOM, 7
 .equ RULE_HOLD, 8
 .equ RULE_DOOR, 9
-.equ RULE_LAMP, 10
-.equ RULE_PAD, 11
+.equ RULE_SPIKES, 10
+.equ RULE_LAMP, 11
+.equ RULE_PAD, 12
+.equ RULE_SPIRITS, 13
 
 .macro STEAM item, ports, rule
 .short \item
@@ -44,12 +50,15 @@ F tile
 F left, 2
 F way, 1
 F hot, 1
+F who
 ENDS
 
 CONST
 .balign 2
 steams:
 #include "tables/steam.inc"
+steam_ways: .byte 18, 0, 19, 16
+steam_shows: .byte 4, 24, 23, 14
 organs:
 #include "tables/organ.inc"
 .equ ORGANS, (. - organs) / ORGAN_NAME
@@ -90,6 +99,35 @@ cmc
 9: RET
 END
 
+FN steam_show
+push rdi
+push rsi
+mov eax, 0x20
+call out_begin
+pop rsi
+pop rcx
+mov [rdi + HEAD_more], cl
+call head_tile
+GO post_world
+END
+
+FN steam_way
+AT rax, steam_ways
+movzx edi, byte ptr [rax + rsi]
+mov esi, ebx
+GO steam_show
+END
+
+FN steam_out, rbx, r12
+mov ebx, edi
+mov r12d, esi
+call steam_way
+mov edi, ebx
+mov esi, r12d
+xor edx, edx
+GO steam_go
+END
+
 FN puff_new
 AT rax, puffs
 xor ecx, ecx
@@ -118,6 +156,8 @@ mov rsi, rax
 mov [rax + PUFF_world], r14
 mov [rax + PUFF_tile], edi
 mov dword ptr [rax + PUFF_left], PUFF_LIFE
+mov ecx, [r15 + PLAYER_index]
+mov [rax + PUFF_who], ecx
 clc
 RET
 8: stc
@@ -132,6 +172,8 @@ jc 9f
 mov ebx, eax
 lea rbp, [r14 + rbx * 8 + PLACE_tiles]
 movzx ecx, byte ptr [rcx + 3]
+cmp ecx, RULE_SPIRITS
+je 12f
 cmp ecx, RULE_DOOR
 jae 5f
 push rcx
@@ -143,18 +185,17 @@ jc 8f
 mov r13, rax
 1: mov [r13 + PUFF_tile], ebx
 mov [r13 + PUFF_way], r12b
-test byte ptr [r13 + PUFF_left], 3
-jnz 2f
-mov edi, STEAM_EFFECT
-mov esi, ebx
-xor edx, edx
-call particle
-2: pop rcx
+mov esi, r12d
+call steam_way
+pop rcx
 cmp ecx, RULE_ORGAN
 je 3f
 cmp ecx, RULE_VENT
 clc
 jne 9f
+mov edi, SHOW_VENT
+mov esi, ebx
+call steam_show
 mov edi, ebx
 call puff_new
 jc 4f
@@ -168,8 +209,8 @@ RET
 jz 6f
 and qword ptr [r13 + PUFF_world], 0
 6: xor word ptr [rbp + TILE_flags], TILE_ON
-cmp ecx, RULE_DOOR
-je 7f
+cmp ecx, RULE_SPIKES
+jbe 7f
 or word ptr [rbp + TILE_flags], TILE_ON
 cmp ecx, RULE_LAMP
 jne 7f
@@ -178,13 +219,27 @@ mov eax, [rip + now_s]
 sub eax, LAMP_AGE
 mov [r14 + rbx * 4 + PLACE_stamps], eax
 7: TOUCH r14
-mov edi, ebx
-call tile_send
+AT rax, steam_shows
+movzx edi, byte ptr [rax + rcx - RULE_DOOR]
+bt word ptr [rbp + TILE_flags], 6
+cmc
+adc edi, 0
+mov esi, ebx
+call steam_show
 clc
 RET
 8: pop rcx
 stc
 9: RET
+12: test r13, r13
+jz 13f
+and qword ptr [r13 + PUFF_world], 0
+13: mov esi, r12d
+call steam_way
+mov edi, ebx
+call spirits_steam
+clc
+RET
 END
 
 FN steam_move, rbx, rbp, r12, r13
@@ -224,8 +279,11 @@ sbb r12d, r12d
 and r12d, -2
 add r12d, 3
 TOUCH r14
-mov edi, ebx
-call tile_send
+bt word ptr [rbp + TILE_flags], 5
+mov edi, SHOW_VALVE
+adc edi, 0
+mov esi, ebx
+call steam_show
 jmp 7f
 3: xor r12d, 3
 test eax, eax
@@ -337,8 +395,12 @@ je 9f
 mov rax, [rbx + PUFF_world]
 test rax, rax
 jz 3f
-bsf rcx, [rax + LIVE_present]
+mov rdx, [rax + LIVE_present]
+bsf rcx, rdx
 jz 2f
+mov eax, [rbx + PUFF_who]
+bt rdx, rax
+cmovc ecx, eax
 call player_at
 mov rdi, rbx
 cmp r14, [rbx + PUFF_world]
@@ -388,15 +450,72 @@ cmp edi, [r14 + PLACE_count]
 jae 9f
 cmp word ptr [r14 + rdi * 8 + PLACE_tiles], LAUNCHER
 jne 9f
-btr word ptr [r14 + rdi * 8 + PLACE_tiles + TILE_flags], 6
-jnc 9f
-TOUCH r14
-GO tile_send
+GO launch_spend
 1: cmp edx, REVOLVER
 jne 9f
 2: xor edx, edx
-GO steam_go
+GO steam_step
 9: RET
+END
+
+FN launch_spend
+btr word ptr [r14 + rdi * 8 + PLACE_tiles + TILE_flags], 6
+jnc 9f
+TOUCH r14
+mov esi, edi
+mov edi, SHOW_SPENT
+GO steam_show
+9: RET
+END
+
+FN launch_touch, rbx
+cmp word ptr [r14 + rdi * 8 + PLACE_tiles], LAUNCHER
+jne 9f
+mov ebx, edi
+call body_tile
+mov edi, ebx
+mov esi, LAUNCH_NEAR
+call tile_near
+jc 9f
+mov edi, ebx
+GO launch_spend
+9: RET
+END
+
+FN steam_step
+mov eax, [rip + now_ms]
+mov r8d, eax
+sub r8d, [r15 + PLAYER_puff_at]
+lea ecx, [rdx + rdi * 2]
+mov r9d, [r15 + PLAYER_puff_tile]
+cmp r8d, PUFF_AGAIN
+jae 1f
+or edx, r9d
+xor r9d, ecx
+cmp r9d, 1
+ja 1f
+test edx, 1
+jnz 9f
+1: mov [r15 + PLAYER_puff_at], eax
+mov [r15 + PLAYER_puff_tile], ecx
+GO steam_out
+9: RET
+END
+
+FN steam_touch
+movzx eax, word ptr [r14 + rdi * 8 + PLACE_tiles]
+mov esi, 2
+cmp eax, STOMPER
+je 1f
+xor esi, esi
+cmp eax, REVOLVER
+je 1f
+stc
+RET
+1: mov edx, 1
+call steam_step
+clc
+RET
 END
 
 FN engine_run
@@ -408,8 +527,7 @@ test word ptr [r14 + rdi * 8 + PLACE_tiles + TILE_flags], TILE_FLIPPED
 setnz cl
 movzx esi, cl
 lea esi, [rsi * 2 + 1]
-xor edx, edx
-GO steam_go
+GO steam_out
 9: RET
 END
 
@@ -425,8 +543,6 @@ END
 FN crank_hit
 xor word ptr [rbp + TILE_flags], TILE_ON
 TOUCH r14
-mov edi, ebx
-call tile_send
 xor eax, eax
 RET
 END
@@ -441,6 +557,8 @@ call tile_can
 cmc
 jc 9f
 call crank_hit
+mov edi, ebx
+call tile_send
 clc
 9: RET
 END

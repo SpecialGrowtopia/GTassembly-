@@ -10,7 +10,6 @@
 .equ LOCKER_REMOTE, 3684
 .equ TRAINER_STAY, 86400
 .equ TITLE, 32
-.equ EFFECTS_TEXT, 512
 
 .macro WORDS list:vararg
 .irp w, \list
@@ -25,22 +24,8 @@ CONST
 names_first: WORDS Tor, Wiggle, Grip, Zero, Fuzz, Snack, Bolt, Mega, Soggy, Pixel, Turbo, Waffle, Grumble, Disco, Captain, Nacho
 names_last: WORDS Laugh, Zero, Bob, Smile, Paw, Tooth, Sock, Boots, Snout, Noodle, Pants, Toes, Whisker, Bean, Fluff, Chomp
 element_names: WORDS Water, Fire, Earth, Air
-effect_names: WORDS Dodge, Block, Thorns, Regen, Power, Charge, Luck, Haste, Absorb, Ghost, Revive, Escape, Trap
-.zero 24
-WORDS Burn, Stun, Lock, Trauma, Slow, Chill, Fumble, Soft, Weak, Spores, Doom, Lockjaw, Toast, Haunted
-.balign 4
-arena_results:
-.irp n, hit, dodged, blocked, absorbed, failed
-LINK arena_\n
-.endr
-sky_names:
-.irp n, toxic, haze, fire, mist
-LINK sky_\n
-.endr
-
 ROOM pet_text, 2*TITLE
 ROOM trainer_text, TITLE
-ROOM effects_text, EFFECTS_TEXT
 ROOM cage_rows, 24
 
 FN words_add
@@ -100,6 +85,18 @@ clc
 RET
 9: stc
 RET
+END
+
+FN leash_off, rbx
+call arena_quit
+mov rbx, [r15 + PLAYER_account]
+cmp word ptr [rbx + STAT_pets + 8], 0
+je 1f
+mov rax, [rbx + STAT_pets]
+xchg rax, [rbx + STAT_pets + 8]
+mov [rbx + STAT_pets], rax
+TOUCH rbx
+1: RET
 END
 
 FN cage_note
@@ -617,98 +614,3 @@ BUBBLE arena_busy
 RET
 END
 
-FN effects_fill, rbp
-AT rdi, effects_text
-mov byte ptr [rdi], 0
-xor ebp, ebp
-1: movzx eax, byte ptr [rbx + rbp]
-test eax, eax
-jz 2f
-AT rcx, effect_names
-lea rcx, [rcx + rbp * 8]
-AT r8, effects_text + EFFECTS_TEXT - 1
-FILL arena_effect, str rcx, num rax
-2: inc ebp
-cmp ebp, 32
-jb 1b
-RET
-END
-
-FN side_part, rbx, r12, r13
-mov r12, rdi
-call pet_active
-mov rbx, rax
-call effects_fill
-AT rdi, pet_text
-lea rsi, [rbx + PET_items]
-call pet_title
-mov rax, [r12 + SIDE_who]
-test rax, rax
-jz 1f
-mov r13, [rax + PLAYER_name]
-jmp 2f
-1: mov rax, [r12 + SIDE_home]
-mov eax, [rax + ARENA_tile]
-call trainer_name
-mov r13, rax
-2: movzx eax, byte ptr [rbx + PET_kind]
-AT rcx, element_names
-lea rcx, [rcx + rax * 8]
-movzx edx, word ptr [rbx + PET_items]
-SHOW dlg_arena_pet, str r13, at pet_text, str rcx, num [rbx+PET_life], num [rbx+PET_most], num rdx, at effects_text
-mov rdi, r12
-call pet_resting
-mov rbx, rax
-AT rdi, pet_text
-lea rsi, [rbx + PET_items]
-call pet_title
-SHOW dlg_arena_rest, at pet_text, num [rbx+PET_life], num [rbx+PET_most]
-mov eax, [r12 + SIDE_last]
-dec eax
-js 3f
-call row_word
-mov ecx, [r12 + SIDE_result]
-AT rdx, arena_results
-lea rdx, [rdx + rcx * 4]
-mov rcx, rax
-FOLLOW rdx
-SHOW dlg_arena_last, str rcx, num [r12+SIDE_dealt], str rax
-3: RET
-END
-
-FN arena_side, rbx, rbp, r12
-mov rbx, rdi
-call page_begin
-SHOW dlg_arena
-mov rax, [rbx + SIDE_home]
-mov ecx, [rax + ARENA_sky_left]
-test ecx, ecx
-jz 1f
-mov eax, [rax + ARENA_sky]
-AT rdx, sky_names
-lea rdx, [rdx + rax * 4]
-FOLLOW rdx
-SHOW dlg_arena_sky, str rax, num rcx
-1: mov rdi, [rbx + SIDE_foe]
-call side_part
-mov rdi, rbx
-call side_part
-mov rdi, rbx
-call pet_active
-mov rbp, rax
-xor r12d, r12d
-2: movzx eax, byte ptr [rbp + r12 + PET_rows]
-call row_word
-movzx ecx, byte ptr [rbp + r12 + PET_cool]
-movzx edx, word ptr [rbp + r12 * 2 + PET_items]
-AT rsi, arena_ready
-AT rdi, arena_waits
-test ecx, ecx
-cmovnz rsi, rdi
-SHOW dlg_arena_key, num r12, str rax, str rsi, num rdx, num rcx
-inc r12d
-cmp r12d, 3
-jb 2b
-SHOW dlg_arena_end, num [rbx+SIDE_swap]
-GO page_send
-END

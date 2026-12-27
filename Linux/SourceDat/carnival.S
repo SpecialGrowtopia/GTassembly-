@@ -77,6 +77,9 @@ LINK \text
 CONST
 .balign 4
 #include "tables/carnivals.inc"
+.if ring_tasks_count - RING_TASKS
+.error "carnival.S"
+.endif
 
 ROOM card_deck, 8
 
@@ -590,7 +593,8 @@ jnz 5f
 mov edi, FUNTIME
 mov esi, 1
 call prize_give
-5: FEAT F_FAIR
+5: HEAR me, slot_win
+FEAT F_FAIR
 RET
 END
 

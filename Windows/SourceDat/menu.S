@@ -49,7 +49,7 @@ call crash_find
 mov rbx, rax
 test rax, rax
 jnz 4f
-call news_show
+call news_greet
 4: mov eax, 0x16
 call out_begin
 call post_me

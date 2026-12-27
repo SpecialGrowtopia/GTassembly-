@@ -230,8 +230,10 @@ AT rcx, friend_accepted
 cmp ebp, BOND_ADDED
 cmove rsi, rcx
 LINE , str [r15+PLAYER_name]
-pop rcx
+mov rcx, [rsp]
 SAY_TO rcx, console, str rax, big 0
+pop rcx
+HEAR_TO rcx, friend_beep
 3: AT rcx, bond_answers
 lea rcx, [rcx + rbp * 4 - 4]
 FOLLOW rcx
@@ -420,7 +422,11 @@ jz 1f
 mov rcx, [rax + PLAYER_world]
 test rcx, rcx
 jz 2f
+mov edx, [rcx + LIVE_jams]
 add rcx, PLACE_name
+AT rax, jam_hidden_name
+test dl, JAM_SIGNAL
+cmovnz rcx, rax
 SHOW dlg_friends_world, at tie_text, str rcx
 jmp 3f
 2: SHOW dlg_friends_menu, at tie_text
@@ -466,13 +472,20 @@ SHOW dlg_friends_unignore, at tie_text, num [rbx+TIE_uid]
 2: RET
 END
 
-FN tie_notice
+.macro TIE_TELL name, sound
+FN \name
 jne 1f
 test rax, rax
 jz 1f
+push rax
 SAY_TO rax, console, at line_text, big 0
+pop rax
+HEAR_TO rax, \sound
 1: RET
 END
+.endm
+TIE_TELL tie_notice, friend_logon
+TIE_TELL tie_gone, friend_logoff
 
 FN friends_arrive
 cmp dword ptr [r15 + PLAYER_greeted], 0
@@ -495,7 +508,7 @@ popcnt rax, [rax + KEEP_present]
 cmp eax, 1
 ja 1f
 LINE friend_logged_off, str [r15+PLAYER_name]
-AT rdi, tie_notice
+AT rdi, tie_gone
 GO friends_walk
 1: RET
 END

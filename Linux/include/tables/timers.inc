@@ -25,6 +25,7 @@ TIMER 250, bot_tick
 TIMER 1000, sky_tick
 TIMER 2000, heart_tick
 TIMER 1000, buzz_tick
+TIMER 60000, riches_tick
 TIMER 10000, aura_tick
 TIMER 1000, day_tick
 TIMER 1000, quest_tick
@@ -35,3 +36,5 @@ TIMER 1000, basket_tick
 TIMER 10000, war_tick
 TIMER 1000, fair_tick
 TIMER 1000, dungeon_tick
+TIMER 100, foes_move
+TIMER 1000, jam_tick

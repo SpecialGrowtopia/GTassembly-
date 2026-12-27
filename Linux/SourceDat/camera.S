@@ -2,11 +2,9 @@
 #include "button.inc"
 
 .equ IS_CAMERA, 0x32
-.equ SHOTS, 20
-.equ SHOT, 32
-.equ SHOT_NAME, 10
 .equ SWITCHES, 7
 .equ GROUPS, 4
+.equ SHOWN, (1 << GROUPS) - 1
 .equ CAMERAS, 8
 
 ROOM shot_name, 24
@@ -123,7 +121,7 @@ mov r12d, [r13]
 mov ebp, r12d
 sub ebp, SHOTS
 mov eax, 0
-cmovs ebp, eax
+cmovb ebp, eax
 1: cmp r12d, ebp
 jbe 3f
 dec r12d
@@ -154,16 +152,20 @@ SHOW dlg_cam_item, str rdi, str r8, num r9, str rdx, num rax, str rcx
 jmp 1b
 2: SHOW dlg_cam_walk, str rdi, str r8, num rax, str rcx
 jmp 1b
-3: movzx r12d, word ptr [r14 + rbx * 2 + PLACE_values]
+3: call cam_note
+jnc 5f
+SHOW dlg_cam_none
+5: SHOW dlg_cam_ask
+movzx r12d, word ptr [r14 + rbx * 2 + PLACE_values]
+xor r12d, SHOWN
 xor ebp, ebp
 4: AT rcx, cam_names
 lea rcx, [rcx + rbp * 4]
 FOLLOW rcx
-AT rcx, cam_on
-AT rdx, cam_off
+xor ecx, ecx
 bt r12d, ebp
-cmovc rcx, rdx
-SHOW dlg_cam_set, num rbp, str rax, str rcx
+adc ecx, ecx
+SHOW dlg_cam_set, num rbp, str rax, num rcx
 inc ebp
 cmp ebp, SWITCHES
 jb 4b
@@ -175,37 +177,41 @@ FN on_camera, rbx
 mov ebx, edi
 call tile_mine
 jc 9f
+mov edi, 's'
+call ticks
+jc 1f
+xor eax, SHOWN
+and eax, (1 << SWITCHES) - 1
+mov [r14 + rbx * 2 + PLACE_values], ax
+1: TOUCH r14
+call keep_now
 KEY button
 jc 9f
-cmp byte ptr [rax], 'z'
-jne 1f
+cmp byte ptr [rax], 'c'
+jne 9f
 call cam_note
-jc 9f
+jc 2f
 mov rdi, rax
 call note_cut
-jmp 2f
-1: lea rsi, [rax + 1]
-call number_read
-jc 9f
-cmp eax, SWITCHES
-jae 9f
-btc word ptr [r14 + rbx * 2 + PLACE_values], ax
-2: TOUCH r14
-call keep_now
-mov edi, ebx
+2: mov edi, ebx
 GO tile_wrench
 9: RET
 END
 
-FN heart_put
-movzx eax, word ptr [r13 + ITEM_mods]
-cmp eax, JAM_CAMERA
-jne 1f
+FN cam_room
+cmp word ptr [r13 + ITEM_mods], JAM_CAMERA
+clc
+jne 9f
 cmp dword ptr [r14 + LIVE_cams], CAMERAS
-jbe 9f
+cmc
+jnc 9f
 BUBBLE cam_many, num CAMERAS
-RET
-1: cmp eax, JAM_HEART
+stc
+9: RET
+END
+
+FN heart_put
+cmp word ptr [r13 + ITEM_mods], JAM_HEART
 jne 9f
 mov edi, ebx
 mov esi, NOTE_HEART

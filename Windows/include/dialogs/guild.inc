@@ -13,3 +13,4 @@ TEXT dlg_member_lead, "add_button|2|Make Co-Leader|noflags|0|0|\nadd_button|1|Ma
 TEXT dlg_member_end, "end_dialog|guild_man|Close||\n"
 TEXT dlg_other_guild, "add_smalltext|Guild: `w\001``|left|\n"
 TEXT dlg_other_invite, "add_button|guild_invite|Invite to your Guild|noflags|0|0|\n"
+TEXT dlg_guild_mascot, "add_item_picker|mascot|Mascot: pick a block or a background|Choose one|\n"

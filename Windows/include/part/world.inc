@@ -59,7 +59,14 @@
 .equ IS_BOOTH, 0x37
 .equ IS_REMOTE, 0x70
 .equ IS_ANCES, 0x6B
+.equ SLOT_ANCES, 9
 .equ WORLD_KEY, 1424
+.equ OLD_CALENDAR, 5318
+.equ PASS_DOOR, 762
+.equ PROTOSTAR, 12048
+.equ DOOR_PASS, 24
+.equ DATA_BEDROCK, 3760
+.equ DATA_HULL, 6546
 
 .equ RANK_NONE, 0
 .equ RANK_PUBLIC, 1
@@ -103,6 +110,8 @@ F blast
 F trod
 F burnt
 F spare_world
+F puff_tile
+F puff_at
 .endif
 .ifc \struct,LIVE
 F hits, WORLD_TILES * 4
@@ -112,6 +121,8 @@ F deny
 F dry
 F cams
 F hearts
+F jam_left
+F jam_next
 .endif
 .endm
 

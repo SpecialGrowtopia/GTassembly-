@@ -498,7 +498,7 @@ END
 FN notes_move, rbx, rbp, r12
 mov ebx, edi
 mov ebp, esi
-sub rsp, 1024
+sub rsp, NOTE_LARGE
 1: mov edi, ebx
 call note_seek
 cmp rax, rdx
@@ -508,10 +508,14 @@ jne 2f
 movzx r12d, word ptr [rax + NOTE_size]
 mov rsi, rax
 mov rdi, rsp
-mov ecx, r12d
+mov ecx, NOTE_LARGE
+cmp ecx, r12d
+cmova ecx, r12d
 rep movsb
 mov rdi, rax
 call note_cut
+cmp r12d, NOTE_LARGE
+ja 1b
 movzx esi, byte ptr [rsp + NOTE_kind]
 mov edi, ebp
 lea edx, [r12 - NOTE_SIZE]
@@ -522,7 +526,7 @@ lea rsi, [rsp + NOTE_SIZE]
 lea ecx, [r12 - NOTE_SIZE]
 rep movsb
 jmp 1b
-2: add rsp, 1024
+2: add rsp, NOTE_LARGE
 RET
 END
 
@@ -538,8 +542,7 @@ END
 FN use_lock_mover, r12
 call lock_mine
 jc 7f
-mov eax, [rbp]
-shl eax, 16
+mov ax, [rbp]
 or ax, [rbp + TILE_lock]
 jnz 8f
 test ebx, ebx

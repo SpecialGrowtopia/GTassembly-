@@ -29,6 +29,10 @@ mov rdi, r15
 call one_of
 mov rbp, rdi
 call look_show
+mov rdi, rbp
+call emblem_show
+mov rdi, rbp
+call traits_show
 call panel_hello
 mov rbx, r15
 EACH qword ptr [r14 + LIVE_present]
@@ -60,7 +64,12 @@ SAY peers, bubble, big rcx, at line_text, big 1
 mov rdi, [r14 + LIVE_present]
 call open_count
 popcnt rcx, [rip + online]
-lea rdx, [r14 + PLACE_name]
+push rax
+push rcx
+call place_tags
+mov rdx, rax
+pop rcx
+pop rax
 TELL world_entered, str rdx, num rax, num rcx
 call owner_tell
 call country_send
@@ -89,7 +98,20 @@ SAY_SET rbx, spawn, big -1, str rax
 mov rdi, rbx
 call look_show
 mov rdi, rbx
-GO board_show
+call emblem_show
+mov rdi, rbx
+call traits_show
+mov rdi, rbx
+call board_show
+cmp r14, [r15 + PLAYER_fish_place]
+jne 1f
+mov esi, [r15 + PLAYER_fish_tile]
+mov eax, 0x1F
+call out_begin
+call head_mine
+mov rsi, rbx
+GO post
+1: RET
 END
 
 FN owner_tell, rbx

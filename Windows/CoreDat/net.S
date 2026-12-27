@@ -5,10 +5,16 @@
 .equ PACKETS_PER_SECOND, 120
 .equ FLOODS_MOST, 5
 .equ LOGIN_WAIT, 60000
+.equ HELLO_WAIT, 15000
+.equ IDLE_WAIT, 3000
+.equ KNOCK_REST, 700
 .equ LOOPBACK, 127
 .equ WAIT_ANSWER, 10
 .equ WAIT_PING, 250
 .equ WAIT_NOBODY, 1000
+.equ PEER_KNOCKING, 2
+
+ROOM knock_at, SLOTS*8, 8
 
 FN network_open, rbx, rbp
 mov rbp, rsp
@@ -183,7 +189,44 @@ mov ecx, [rip + settings + SET_connections_per_address]
 cmp ecx, eax
 sbb eax, eax
 neg eax
+jnz 9f
+call knock
+xor eax, eax
 9: RET
+END
+
+FN knock, rbx, rbp
+mov rsi, [rip + host]
+mov ecx, [rsi + HOST_peerCount]
+mov rsi, [rsi + HOST_peers]
+AT r8, knock_at
+mov rdi, [rip + now_ms]
+sub rdi, KNOCK_REST
+xor ebx, ebx
+xor edx, edx
+1: mov eax, [rsi + PEER_state]
+test eax, eax
+jz 3f
+cmp eax, PEER_KNOCKING
+jne 2f
+cmp [r8 + rdx * 8], rdi
+jae 2f
+mov rdi, [r8 + rdx * 8]
+mov rbx, rsi
+mov ebp, edx
+2: add rsi, PEER_UKURAN
+inc edx
+dec ecx
+jnz 1b
+test rbx, rbx
+jz 4f
+mov rdi, rbx
+C enet_peer_reset
+AT r8, knock_at
+mov edx, ebp
+3: mov rax, [rip + now_ms]
+mov [r8 + rdx * 8], rax
+4: RET
 END
 
 FN address_count
@@ -231,8 +274,11 @@ mov dword ptr [r15 + PLAYER_state], ON_REFUSED
 AT rbx, login_server_full
 popcnt rax, [rip + connected]
 cmp rax, [rip + settings + SET_players]
-ja 1f
-AT rbx, login_too_many_connections
+jbe 2f
+call idle_drop
+test eax, eax
+jz 1f
+2: AT rbx, login_too_many_connections
 mov edi, [r15 + PLAYER_address]
 call address_count
 cmp eax, [rip + settings + SET_connections_per_address]
@@ -244,6 +290,22 @@ add rdi, 4
 GO post_me
 1: call logon_refuse
 GO player_disconnect
+END
+
+FN idle_drop, rbx
+xor ebx, ebx
+EACH qword ptr [rip + connected]
+cmp dword ptr [r15 + PLAYER_state], ON_NEW
+jne 1f
+mov rax, [rip + now_ms]
+sub rax, [r15 + PLAYER_since]
+cmp rax, IDLE_WAIT
+jb 1f
+inc ebx
+call player_drop
+1: ENDEACH
+mov eax, ebx
+RET
 END
 
 FN logon_refuse
@@ -384,6 +446,8 @@ cmp eax, PACKETS_PER_SECOND + 1
 cmc
 jnc 2f
 jne 3f
+mov edi, CHEAT_flood
+call suspect
 inc dword ptr [r15 + PLAYER_floods]
 cmp dword ptr [r15 + PLAYER_floods], FLOODS_MOST
 jb 3f
@@ -405,7 +469,11 @@ call alive_check
 jmp 1b
 2: mov rax, [rip + now_ms]
 sub rax, [r15 + PLAYER_since]
-cmp rax, LOGIN_WAIT
+mov ecx, LOGIN_WAIT
+mov edx, HELLO_WAIT
+cmp dword ptr [r15 + PLAYER_state], ON_NEW
+cmove ecx, edx
+cmp rax, rcx
 jb 1b
 call player_drop
 jmp 1b

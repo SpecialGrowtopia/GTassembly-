@@ -1,4 +1,5 @@
 PAGE_ITEM 1682, story_page
+PAGE_ITEM PASS_DOOR, pass_page
 PAGE 0x02, door_page
 PAGE 0x1A, door_page
 PAGE 0x0A, sign_page
@@ -85,3 +86,20 @@ PAGE_ITEM 7482, keeper_page, 1
 PAGE_ITEM 2398, locke_page, 1
 PAGE_ITEM 4856, war_page, 1
 PAGE_ITEM 1900, ring_page, 1
+PAGE 0x63, song_page
+PAGE 0x5D, howl_page
+PAGE_ITEM 3724, spirits_page, 1
+PAGE_ITEM 4124, extractor_page, 1
+PAGE 0x62, oven_page, 1
+PAGE_ITEM 4582, grinder_page, 1
+PAGE_ITEM 3194, heat_page, 1
+PAGE_ITEM 3558, heat_page, 1
+PAGE_ITEM 4654, charger_page, 1
+PAGE_ITEM 3938, prep_page, 1
+PAGE_ITEM 4830, balloon_page, 1
+PAGE_ITEM 2452, info_page, 1
+PAGE_ITEM 3176, info_page, 1
+PAGE 0x27, info_page, 1
+PAGE 0x0C, switch_page
+PAGE 0x1F, switch_page
+PAGE 0x7A, switch_page

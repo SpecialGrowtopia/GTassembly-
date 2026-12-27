@@ -35,8 +35,12 @@ mov eax, 0x0E
 call out_begin
 pop rax
 mov [rdi + HEAD_netid], eax
-mov eax, [rbx + DROP_uid]
-mov [rdi + HEAD_uid], eax
+mov ecx, [rbx + DROP_uid]
+mov edx, [rip + thrower]
+dec edx
+cmp eax, -1
+cmove ecx, edx
+mov [rdi + HEAD_uid], ecx
 movzx eax, byte ptr [rbx + DROP_count]
 cvtsi2ss xmm0, eax
 movss [rdi + HEAD_amount], xmm0
@@ -54,6 +58,8 @@ mov r12d, edx
 mov r13d, ecx
 cmp r14, [rip + logs_place]
 je 4f
+test ebx, ebx
+jz 4f
 test ebp, ebp
 jle 4f
 cmp ebx, GEM_ITEM
@@ -420,6 +426,11 @@ call drop_put
 mov esi, r12d
 mov edx, ebp
 call cam_log
+mov edi, r12d
+mov esi, ebp
+AT rdx, haul_taken
+xor ecx, ecx
+call haul
 mov ecx, r12d
 ITEM_AT rcx
 movzx eax, word ptr [rcx + ITEM_rarity]

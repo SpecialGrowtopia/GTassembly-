@@ -1,27 +1,23 @@
 foes:
-FOE foe_breath, 200, 5, 7, 0, 30, STILL
-FOE foe_viper, 200, 12, 19, 60, 25, CHASE
-FOE foe_mimic, 200, 50, 9, 90, 40, CHASE
-FOE foe_axebeak, 400, 20, 14, 110, 35, CHASE
-FOE foe_shark, 400, 20, 6, 80, 40, CHASE
-FOE foe_wind, 400, 20, 4, 50, 30, SHOOT
-FOE foe_blade, 500, 12, 18, 100, 45, CHASE
-FOE foe_gazer, 500, 25, 12, 50, 40, SHOOT
-FOE foe_slime, 800, 20, 1, 45, 30, CHASE
-FOE foe_sword, 1000, 20, 15, 70, 60, CHASE
+FOE foe_breath, 200, 5, 16, 30, STILL, 0, 0, 192, 192, 500
+FOE foe_viper, 200, 12, 8, 25, WALK, 25, 70, 150, 100, 500
+FOE foe_mimic, 200, 50, 16, 40, WALK, 0, 500, 128, 64, 250
+FOE foe_axebeak, 400, 20, 30, 35, WALK, 100, 100, 128, 0, 0
+FOE foe_shark, 400, 20, 12, 40, WALK, 100, 250, 192, 0, 0
+FOE foe_wind, 400, 20, 16, 30, FLY, 50, 100, 250, 200, 500
+FOE foe_blade, 500, 12, 16, 45, FLY, 0, 200, 250, 40, 250
+FOE foe_gazer, 500, 25, 16, 40, FLY, 50, 100, 250, 200, 500
+FOE foe_slime, 800, 20, 16, 30, WALK, 10, 80, 128, 32, 250
+FOE foe_sword, 1000, 20, 16, 60, WALK, 50, 100, 128, 48, 250
 .equ FIRST_BOSS, 10
 .equ B_CHUNK, 10
-FOE boss_chunk, 20000, 0, 11, 45, 70, CHASE
-.equ B_GAZER, 11
-FOE boss_gazer, 20000, 0, 12, 60, 60, SHOOT
-.equ B_GOLEM, 12
-FOE boss_golem, 20000, 0, 7, 40, 80, CHASE
-.equ B_DIAMOND, 13
-FOE boss_diamond, 20000, 0, 16, 50, 80, CHASE
-.equ B_AXEBEAK, 14
-FOE boss_axebeak, 20000, 0, 14, 120, 60, CHASE
-.equ B_BALL, 15
-FOE boss_ball, 20000, 0, 4, 0, 50, SHOOT
+FOE boss_chunk, 20000, 0, 50, 70, WALK, 70, 70, 510, 300, 2000
+FOE boss_gazer, 20000, 0, 50, 60, FLY, 80, 80, 510, 300, 650
+.equ B_DIAMOND, 12
+FOE boss_diamond, 20000, 0, 50, 80, FLY, 80, 80, 510, 300, 650
+FOE boss_axebeak, 20000, 0, 50, 60, WALK, 125, 125, 510, 300, 1000
+.equ B_BALL, 14
+FOE boss_ball, 20000, 0, 50, 50, FLY, 50, 100, 300, 0, 0
 
 .balign 4
 leagues:
@@ -31,18 +27,25 @@ LINK league_gold
 LINK league_ruby
 LINK league_emerald
 LINK league_sapphire
+badges:
+LINK badge_bronze
+LINK badge_silver
+LINK badge_gold
+LINK badge_ruby
+LINK badge_emerald
+LINK badge_sapphire
 
 arms:
-ARM 50, 80, 0, 0, 0, 0
-ARM 75, 80, 0, 0, 0, 0
-ARM 110, 90, 0, 0, 0, 0
-ARM 160, 100, 0, 0, 0, 0
+ARM 50, 112, 0, 0, 0, 0
+ARM 75, 112, 0, 0, 0, 0
+ARM 110, 120, 0, 0, 0, 0
+ARM 160, 128, 0, 0, 0, 0
 ARM 40, 240, 1, 0, 0, 0
 ARM 65, 240, 1, 0, 0, 0
 ARM 100, 260, 1, 0, 0, 0
-ARM 220, 90, 0, 0, 0, BLOOD
+ARM 220, 120, 0, 0, 0, BLOOD
 ARM 45, 240, 1, 0, 0, TOXIC
-ARM 100, 80, 0, 30, 50, 0
+ARM 100, 112, 0, 30, 50, 0
 
 TABLE powers, 5
 POWER 15058, 15, hp, 50, 99
@@ -90,7 +93,6 @@ foe_slime: .asciz "Jelatinous Slime"
 foe_sword: .asciz "Swordsman"
 boss_chunk: .asciz "Jelatinous Chunk"
 boss_gazer: .asciz "Dreadgazer"
-boss_golem: .asciz "Ice Golem"
 boss_diamond: .asciz "Diamond Destructo"
 boss_axebeak: .asciz "Dual Axebeak"
 boss_ball: .asciz "Magic Crystal Ball"

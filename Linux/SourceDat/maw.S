@@ -104,6 +104,7 @@ mov esi, ebp
 neg esi
 call bag_change
 jc 9f
+HEAR seen, gulp
 cmp ebx, KINGS
 je 5f
 mov edi, ebx

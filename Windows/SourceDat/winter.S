@@ -31,7 +31,7 @@
 .equ HEART, PLACE_head + WORLDHEAD_spare
 .equ POINTS, PLACE_head + WORLDHEAD_spare + 2
 .equ WISH_MOST, 300
-.equ GOBLIN_EVERY, 600
+.equ GOBLIN_EVERY, 1800
 .equ GOBLIN_WAITS, 30
 .equ LOCKE_STAYS, 600
 .equ GROUND, 54
@@ -655,6 +655,8 @@ neg esi
 call bag_change
 mov edi, ebx
 call seal_add
+mov edi, r12d
+call hear_item
 stc
 RET
 END

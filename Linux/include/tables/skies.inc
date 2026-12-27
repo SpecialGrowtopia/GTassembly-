@@ -1,5 +1,5 @@
 TABLE skies, 2
-.short 932, 0
+.short 932, 4
 .short 934, 2
 .short 946, 3
 .short 984, 5
@@ -11,7 +11,7 @@ TABLE skies, 2
 .short 2284, 18
 .short 2744, 19
 .short 3252, 20
-.short 3694, 23
+.short 3694, 28
 .short 3832, 29
 .short 4776, 32
 .short 4892, 33
@@ -25,8 +25,8 @@ TABLE skies, 2
 .short 5716, 37
 .short 6854, 42
 .short 7644, 44
-.short 8836, 47
-.short 8896, 48
+.short 8836, 48
+.short 8896, 47
 .short 10286, 51
 .short 11880, 59
 .short 12054, 60
@@ -43,4 +43,10 @@ TABLE skies, 2
 .short 14802, 77
 .short 15150, 79
 .short 15240, 80
+.short 15764, 81
+.short 15802, 82
+.short 15860, 83
+.short 16094, 85
+.short 16282, 87
+.short 16406, 88
 ENDTABLE

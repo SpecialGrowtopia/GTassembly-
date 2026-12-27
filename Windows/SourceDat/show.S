@@ -103,16 +103,16 @@ mov eax, SOON
 call show_wait
 TELL_WORLD show_soon, num SOON
 jmp 9f
-6: call tile_mine
-jnc 5f
-call show_theme
+6: call show_theme
 mov rbp, rax
+BUBBLE show_rules, str rbp
+call tile_mine
+cmc
+RET
 7: BUBBLE show_rules, str rbp
 jmp 9f
 8: BUBBLE
 9: clc
-RET
-5: stc
 RET
 END
 

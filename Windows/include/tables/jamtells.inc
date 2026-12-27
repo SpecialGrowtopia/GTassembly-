@@ -1,0 +1,8 @@
+jamtells:
+JAMTELL 226, SIGNAL, signal
+JAMTELL 1276, PUNCH, punch
+JAMTELL 1278, ZOMBIE, zombie
+JAMTELL 4884, BALLOON, balloon
+JAMTELL 4758, DROPS, drops
+JAMTELL 3616, PINE, pine
+jamtells_end:

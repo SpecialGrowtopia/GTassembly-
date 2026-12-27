@@ -15,11 +15,10 @@ sub ecx, 1
 jb 9f
 mov rax, [rbx + rcx * 8]
 add ecx, ecx
-bt r9d, ecx
-jc 5f
-inc ecx
-bt r9d, ecx
-jc 6f
+mov edx, r9d
+shr edx, cl
+and edx, 3
+jnz 5f
 test rax, rax
 jz 1b
 3: mov cl, [rax]
@@ -31,13 +30,23 @@ jae 9f
 mov [rdi], cl
 inc rdi
 jmp 3b
-5: cdqe
-6: mov r10, rsi
+5: mov r10, rsi
 mov r12, r8
-call number_put
-mov rsi, r10
+cmp edx, 2
+je 6f
+cdqe
+ja 7f
+6: call number_put
+4: mov rsi, r10
 mov r8, r12
 jmp 1b
+7: mov eax, eax
+lea rcx, [rdi + 27]
+cmp rcx, r8
+jae 9f
+call comma_put
+dec rdi
+jmp 4b
 9: mov byte ptr [rdi], 0
 RET
 END

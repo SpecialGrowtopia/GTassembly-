@@ -4,8 +4,6 @@
 
 .equ WIZARD, 1790
 .equ LEGEND_LEVEL, 40
-.equ LEGENDS, 9
-.equ STEPS, 20
 .equ GEMS, 112
 .equ ORB, 1794
 
@@ -19,8 +17,8 @@ cmp eax, 1
 jb 1f
 movzx ecx, al
 shr eax, 8
-imul eax, eax, STEPS
-lea eax, [rax + rcx - STEPS]
+imul eax, eax, LEGEND_STEPS
+lea eax, [rax + rcx - LEGEND_STEPS]
 AT rcx, errands
 lea rcx, [rcx + rax * 8]
 clc
@@ -239,7 +237,7 @@ inc byte ptr [rbp + STAT_legend]
 TOUCH rbp
 movzx eax, byte ptr [rbp + STAT_legend]
 TELL legend_step, num rax
-cmp byte ptr [rbp + STAT_legend], STEPS
+cmp byte ptr [rbp + STAT_legend], LEGEND_STEPS
 je legend_finish
 9: RET
 legend_finish:

@@ -1,6 +1,8 @@
 #include "core.inc"
 #include "play.inc"
 
+.equ GORILLA, 4712
+
 ROOM door_text, 256
 
 FN main_door
@@ -101,7 +103,7 @@ rep movsb
 mov [rdi], cl
 GO door_go
 7: mov edi, [r15 + PLAYER_spawn]
-GO place_at
+GO door_in
 END
 
 FN door_go, rbx
@@ -120,7 +122,7 @@ call door_named
 jnc 3f
 call main_door
 3: mov edi, eax
-GO place_at
+GO door_in
 4: AT rsi, door_text
 AT rdi, page
 call world_name
@@ -132,23 +134,41 @@ AT rsi, door_text
 mov rdi, rbx
 GO world_go
 7: mov edi, [r15 + PLAYER_spawn]
-GO place_at
+GO door_in
 END
 
-FN door_shut
+FN door_back
 mov ecx, [r15 + PLAYER_netid]
 SAY me, freeze_later, big rcx, big 200, big 0
 mov edi, 400
-call view_send
+GO view_send
+END
+
+FN door_tell, rbx
+mov rbx, rax
+call door_back
 mov ecx, [r15 + PLAYER_netid]
-SAY me, bubble_later, big 400, big rcx, at world_door_locked, big 1
+SAY me, bubble_later, big 400, big rcx, str rbx, big 1
 RET
+END
+
+FN door_seen
+mov esi, edi
+mov eax, 7
+push rsi
+call out_begin
+pop rsi
+call head_mine
+GO post_world
 END
 
 FN spawn_move, rbx
 mov ebx, edi
 xchg edi, [r15 + PLAYER_spawn]
-cmp edi, ebx
+mov ecx, [r15 + PLAYER_netid]
+SAY seen, spawn_at, big rcx, big rbx
+RET
+2: cmp edi, ebx
 je 1f
 call tile_show
 xor word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_ON
@@ -172,23 +192,30 @@ xor esi, esi
 call tile_far
 jmp 2f
 1: call tile_reach
-2: jc 9f
+2: jc 12f
+cmp word ptr [r14 + rbx * 8 + PLACE_tiles], GORILLA
+je 13f
+mov edi, ebx
+call steam_touch
+jnc 9f
 cmp r12d, IS_DOOR
 je 3f
 cmp r12d, IS_PORTAL
 jne 4f
-3: test word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_CLOSED
+3: cmp word ptr [r14 + rbx * 8 + PLACE_tiles], PASS_DOOR
+jne 11f
+mov edi, ebx
+GO pass_ask
+11: test word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_CLOSED
 jz 4f
 mov edi, ebx
 xor esi, esi
 call tile_can
 jnc 4f
-GO door_shut
-4: mov eax, 7
-call out_begin
-mov esi, ebx
-call head_mine
-call post_world
+AT rax, world_door_locked
+GO door_tell
+4: mov edi, ebx
+call door_seen
 mov edi, ebx
 cmp r12d, IS_MAIN_DOOR
 jne 5f
@@ -202,7 +229,14 @@ jne 7f
 call lamps_lit
 jc 9f
 mov edi, ebx
-6: cmp word ptr [r14 + rdi * 8 + PLACE_tiles], GATEWAY
+6: xor eax, eax
+cmp r12d, IS_PORTAL
+sete al
+cmp r12d, IS_SUNGATE
+jne 10f
+mov eax, 2
+10: mov [rip + door_noise], eax
+cmp word ptr [r14 + rdi * 8 + PLACE_tiles], GATEWAY
 jne 8f
 call story_open
 jnc 9f
@@ -212,4 +246,7 @@ mov edi, ebx
 jne 9f
 GO spawn_move
 9: RET
+12: mov edi, ebx
+GO launch_touch
+13: GO gorilla_poke
 END

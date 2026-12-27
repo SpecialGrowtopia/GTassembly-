@@ -10,6 +10,8 @@ ROOM purse_second, PURSE_SIZE+4*BAG_HARD_LIMIT
 ROOM purse_changes, 64
 
 FN purse_find
+cmp esi, 0x10000
+jae 2f
 mov ecx, [rdi + PURSE_used]
 lea rax, [rdi + PURSE_items]
 lea rcx, [rax + rcx * 4]

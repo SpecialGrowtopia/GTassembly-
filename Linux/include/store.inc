@@ -64,6 +64,13 @@ ENDS
 .equ BOARDS, SCORES * SPANS
 
 .equ STATS, 128
+.equ BUFF_SLOTS, 8
+.equ SUB_TIERS, 7
+.equ RING_TASKS, 19
+.equ RUNGS, 16
+.equ LEGENDS, 9
+.equ LEGEND_STEPS, 20
+.equ ILLS, 29
 
 STRUCT PROFILE
 F skin
@@ -154,7 +161,8 @@ ENDS
 .equ WORLD_DROPS, 400
 .equ WORLD_PLANES, 7
 .equ NOTES_MOST, 0xE0000
-.equ NOTES_ROOM, NOTES_MOST + 0x400
+.equ NOTE_LARGE, 0x600
+.equ NOTES_ROOM, NOTES_MOST + NOTE_LARGE
 
 STRUCT TILE
 F front, 2
@@ -231,6 +239,8 @@ ENDS
 .equ NOTE_WON, 11
 .equ NOTE_CAGE, 12
 .equ NOTE_BOT, 13
+.equ NOTE_GUILD, 14
+.equ NOTE_SONG, 15
 .equ NOTE_LETTER, 0x21
 .equ NOTE_HEART, 0x2E
 .equ NOTE_DRESS, 0x31
@@ -281,6 +291,12 @@ STRUCT WONNOTE, NOTE_SIZE
 F uid
 ENDS
 
+STRUCT GUILDNOTE, NOTE_SIZE
+F id
+F mascot
+F level
+ENDS
+
 STRUCT BOTNOTE, NOTE_SIZE
 F count, 1
 F orders, 23
@@ -328,6 +344,27 @@ STRUCT SAFENOTE, NOTE_SIZE
 F pass, 32
 F answer, 32
 F ask, 0
+ENDS
+
+.equ CRIME, 2302
+.equ STUFF, 3832
+.equ WALLPAPER, 5000
+.equ POOL_MOST, 10
+.equ SHOTS, 20
+.equ SHOT, 32
+.equ SHOT_NAME, 10
+
+STRUCT CATCH
+F item, 2
+F size, 1
+F spare, 1
+ENDS
+
+STRUCT POOL
+F glow, 1
+F count, 1
+F spare, 2
+F fish, POOL_MOST * CATCH_SIZE
 ENDS
 
 .equ LOCK_SKIP_EMPTY, 1

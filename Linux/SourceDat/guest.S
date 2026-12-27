@@ -1,20 +1,25 @@
 #include "core.inc"
+#include "button.inc"
 
 .equ LIST_MOST, 26
 
 ROOM guest_name, 36
+ROOM vip_from, 8, 8
 
-FN vip_page, rbp, r12
+FN vip_page, rbp, r12, r13
 mov edi, ebx
 call note_seek
 mov rbp, rax
 mov r12, rdx
+xor r13d, r13d
+SHOW dlg_vip_head
 1: cmp rbp, r12
 jae 3f
 cmp [rbp + NOTE_tile], bx
 jne 3f
 cmp byte ptr [rbp + NOTE_kind], NOTE_PERSON
 jne 2f
+inc r13d
 mov rax, rbp
 mov ecx, PERSONNOTE_SIZE
 AT rdi, guest_name
@@ -23,41 +28,41 @@ SHOW dlg_vip_row, num [rbp+PERSONNOTE_uid], str rax
 2: movzx eax, word ptr [rbp + NOTE_size]
 add rbp, rax
 jmp 1b
-3: AT rax, vip_open
-AT rcx, vip_close
+3: test r13d, r13d
+jnz 4f
+SHOW dlg_vip_none
+4: xor eax, eax
 test word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_PUBLIC
-cmovnz rax, rcx
-SHOW dlg_vip, str rax
+setnz al
+SHOW dlg_vip, num rax
 RET
 END
 
-FN on_vip, rbx, rbp
+FN vip_drop
+call note_person
+jc 1f
+mov rdi, rax
+call note_cut
+1: RET
+END
+
+FN on_vip, rbx, rbp, r13
 mov ebx, edi
 call tile_mine
 jc 9f
-KEY button
-jc 2f
-cmp byte ptr [rax], 'o'
-jne 1f
-xor word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_PUBLIC
-jmp 8f
-1: cmp byte ptr [rax], 'x'
-jne 2f
-lea rsi, [rax + 1]
-call number_read
-jc 9f
-mov edi, ebx
-mov esi, eax
-call note_person
-jc 9f
-mov rdi, rax
-call note_cut
-jmp 8f
-2: KEYNUM guest
-jc 9f
+AT rdi, vip_drop
+call people_off
+KEYNUM checkbox_public
+jc 1f
+xor r13d, r13d
+CHECK checkbox_public, TILE_PUBLIC
+and word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], ~TILE_PUBLIC
+or [r14 + rbx * 8 + PLACE_tiles + TILE_flags], r13w
+1: KEYNUM guest
+jc 8f
 mov edi, eax
 call player_here
-jc 9f
+jc 8f
 mov rbp, rax
 mov rax, [rbp + PLAYER_account]
 mov esi, [rax + ACCOUNT_id]
@@ -75,16 +80,19 @@ mov esi, NOTE_PERSON
 mov edx, PERSONNOTE_SIZE - NOTE_SIZE
 call note_mine
 pop r15
-jc 9f
-8: mov edi, ebx
+jc 8f
+mov edi, ebx
 call tile_saved
 call keep_now
 mov edi, ebx
 GO tile_wrench
 6: BUBBLE vip_full, num LIST_MOST
-9: RET
+jmp 8f
 7: BUBBLE vip_listed
-RET
+8: mov edi, ebx
+call tile_saved
+call keep_now
+9: RET
 END
 
 FN vip_extra, r12
@@ -92,8 +100,14 @@ mov r12, rdi
 mov eax, [r14 + PLACE_owner]
 mov [r12 + 1], eax
 add rdi, 9
+mov rdx, [r14 + PLACE_notes + BUF_data]
+add rdx, [r14 + PLACE_notes + BUF_used]
+test rbp, rbp
+cmovz rbp, rdx
+mov rax, rbp
 mov esi, ebx
 call uids_at
+mov rax, [rip + vip_from]
 movzx esi, word ptr [r14 + PLACE_head + WORLDHEAD_lock_tile]
 call uids_at
 mov rax, rdi
@@ -104,11 +118,14 @@ mov [r12 + 5], eax
 RET
 END
 
-FN uids_at
-push rdi
-mov edi, esi
+FN vip_seek
+movzx edi, word ptr [r14 + PLACE_head + WORLDHEAD_lock_tile]
 call note_seek
-pop rdi
+mov [rip + vip_from], rax
+RET
+END
+
+FN uids_at
 1: cmp rax, rdx
 jae 3f
 cmp [rax + NOTE_tile], si
@@ -124,22 +141,13 @@ jmp 1b
 3: RET
 END
 
-FN pals_extra, rbx, r12
-mov r12, rdi
-mov ebx, [r14 + PLACE_owner]
-mov [r12], ebx
-lea rbx, [rdi + 8]
-EACH qword ptr [r14 + LIVE_present]
-mov rdi, [r15 + PLAYER_account]
-mov esi, [r14 + PLACE_owner]
-call friend_is
-jc 1f
-mov rax, [r15 + PLAYER_account]
-mov eax, [rax + ACCOUNT_id]
-mov [rbx], eax
-add rbx, 4
-inc word ptr [r12 + 6]
-1: ENDEACH
-mov rdi, rbx
+FN pals_extra
+mov eax, [r14 + PLACE_owner]
+stosd
+mov ecx, ebx
+call tile_solid
+setnc al
+movzx eax, al
+stosd
 RET
 END

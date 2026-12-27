@@ -10,10 +10,12 @@
 .equ FROSTY, 7
 .equ TRAP, 10
 .equ BOSS, 11
+.equ LAUGH, 800
 .equ MIND, 12
 .equ CATCHABLE, 1 << GHOST | 1 << ELDER | 1 << SHARK | 1 << FROSTY | 1 << MIND
 .equ PULLABLE, CATCHABLE | 1 << BOSS
 .equ RUNNERS, 1 << 9 | 1 << 14
+.equ SHOTS, 1 << 8 | 1 << 15
 
 .equ GHOST_MOST, 25
 .equ ROAM_X, 6
@@ -62,6 +64,9 @@
 .equ HALLOWEEN, 8
 .equ SPIRIT_PULLS, 28960
 .equ GOO_PULL, 28980
+.equ SPIRITS_IN, 20
+.equ SPIRITS_BLOW, 22
+.equ WRECK, 3726
 
 .macro RIDDLE name, text
 .ascii "\name"
@@ -117,7 +122,10 @@ movdqu xmm0, [rbx + GHOST_x]
 movdqu [rdi + HEAD_x], xmm0
 mov eax, [rbx + GHOST_speed]
 mov [rdi + HEAD_other], eax
-RET
+cmp byte ptr [rbx + GHOST_type], MONSTER
+jne 1f
+GO foe_look
+1: RET
 END
 
 FN ghost_tell
@@ -142,7 +150,19 @@ dec dword ptr [r14 + LIVE_haunts]
 RET
 END
 
-FN ghost_new, rbx, rbp
+FN ghost_new, rbx
+call ghost_make
+jc 9f
+mov rbx, rax
+mov rdi, rax
+mov esi, NPC_ADD
+call ghost_tell
+mov rax, rbx
+clc
+9: RET
+END
+
+FN ghost_make, rbx, rbp
 mov ebx, edi
 mov ebp, esi
 lea rdx, [r14 + LIVE_ghosts]
@@ -185,11 +205,7 @@ punpckldq xmm0, xmm1
 punpcklqdq xmm0, xmm0
 cvtdq2ps xmm0, xmm0
 movups [r8 + GHOST_x], xmm0
-mov rbx, r8
-mov rdi, r8
-mov esi, NPC_ADD
-call ghost_tell
-mov rax, rbx
+mov rax, r8
 clc
 RET
 8: stc
@@ -287,9 +303,8 @@ call nodes_check
 1: cmp dword ptr [r14 + LIVE_haunts], 0
 je 9f
 cmp dword ptr [r14 + LIVE_rule], 8
-jne 7f
-GO foes_tick
-7: lea rbx, [r14 + LIVE_ghosts]
+je 9f
+lea rbx, [r14 + LIVE_ghosts]
 mov ebp, GHOSTS
 2: movzx eax, byte ptr [rbx + GHOST_type]
 test eax, eax
@@ -306,6 +321,11 @@ jmp 5f
 bt ecx, eax
 jnc 6f
 call runner_step
+jmp 5f
+6: mov ecx, SHOTS
+bt ecx, eax
+jnc 6f
+call howl_step
 jmp 5f
 6: mov ecx, PULLABLE
 bt ecx, eax
@@ -427,12 +447,21 @@ jnz 2b
 9: RET
 5: movq xmm0, [rbx + GHOST_x]
 movq [r12 + GHOST_to_x], xmm0
+mov eax, [rip + now_ms]
+add eax, LEAVES
+mov byte ptr [r12 + GHOST_leaves], 1
+mov [r12 + GHOST_at], eax
+mov byte ptr [rbx + GHOST_leaves], 1
+mov [rbx + GHOST_at], eax
 mov rdi, r12
 mov esi, NPC_SUCKED
-call ghost_leave
-mov rdi, rbx
-mov esi, NPC_BURP
-call ghost_leave
+call ghost_packet
+lea rax, [r14 + LIVE_ghosts]
+neg rax
+add rax, rbx
+shr eax, 5
+mov [rdi + HEAD_extra], al
+call post_world
 movzx r12d, byte ptr [r12 + GHOST_type]
 movzx eax, word ptr [rbx + GHOST_owner]
 mov ebx, [rbx + GHOST_by]
@@ -485,6 +514,7 @@ cvtdq2ps xmm1, xmm1
 cmp ebp, GLOVE
 jne 2f
 movq [r15 + PLAYER_beam], xmm1
+FX glove
 call ghosts_punch
 stc
 RET
@@ -739,6 +769,7 @@ END
 FN use_begone
 call ghosts_clear
 jc 1f
+FXME begone
 BUBBLE ghost_gone
 clc
 RET
@@ -792,14 +823,26 @@ jnz 1b
 END
 
 FN haunt_show, rbx, rbp
-cmp dword ptr [r14 + LIVE_haunts], 0
+cmp dword ptr [r14 + LIVE_rule], 8
+jne 3f
+SAY me, monsters, at foe_names
+3: cmp dword ptr [r14 + LIVE_haunts], 0
 je 9f
 lea rbx, [r14 + LIVE_ghosts]
 mov ebp, GHOSTS
 1: cmp word ptr [rbx + GHOST_type], 0
 je 2f
 mov rdi, rbx
-mov esi, NPC_FULL
+call howl_show
+jnc 2f
+mov rdi, rbx
+mov esi, NPC_ADD
+call ghost_packet
+call post_me
+cmp byte ptr [rbx + GHOST_type], MONSTER
+je 2f
+mov rdi, rbx
+mov esi, NPC_MOVE
 call ghost_packet
 call post_me
 2: add rbx, GHOST_SIZE
@@ -814,7 +857,7 @@ stosd
 RET
 END
 
-FN feed_spirits, rbp
+FN feed_spirits
 cmp r12d, GOO
 je 4f
 cmp r12d, GHOST_IN
@@ -825,12 +868,84 @@ jne 9f
 1: call tile_mine
 cmc
 jnc 9f
+mov edi, 1
+call drops_room
+jc 5f
 call 7f
 jc 8f
+mov edi, r12d
+mov esi, 1
+mov edx, ebx
+call drop_tile
+BUBBLE spirits_wait
+8: clc
+9: RET
+4: call tile_mine
+cmc
+jnc 9b
+cmp word ptr [r14 + rbx * 2 + PLACE_values], FULL_JARS
+jb 6f
+call 7f
+jc 8b
+mov edi, GOO_PULL
+call spirits_blow
+clc
+RET
+5: BUBBLE tile_ground_full
+clc
+RET
+6: BUBBLE goo_early
+clc
+RET
+7: mov edi, r12d
+or esi, -1
+call bag_change
+BACK
+END
+
+FN jar_near, rbx, rbp, r12, r13
+mov ebx, edi
+xor ebp, ebp
+1: mov edi, ebx
+mov esi, ebp
+shr esi, 1
+jz 2f
+lea esi, [rsi * 2 - 1]
+call tile_step
+jc 3f
+mov edi, eax
+2: mov r13d, edi
+mov r12d, GHOST_IN
+mov eax, MIND_IN
+test ebp, 1
+cmovnz r12d, eax
+mov esi, r12d
+mov edx, 1
+call pile_find
+jnc 4f
+3: inc ebp
+cmp ebp, 6
+jb 1b
+stc
+RET
+4: mov edi, r13d
+mov esi, r12d
+clc
+RET
+END
+
+FN spirits_steam, rbx, rbp
+mov ebx, edi
+call jar_near
+jc 9f
+mov edx, 1
+call drop_spend
 movzx ebp, word ptr [r14 + rbx * 2 + PLACE_values]
 inc ebp
 mov [r14 + rbx * 2 + PLACE_values], bp
 TOUCH r14
+mov edi, ebx
+call tile_send
 mov edi, 100
 call dice
 lea ecx, [rbp - FULL_JARS]
@@ -845,52 +960,79 @@ jc 2f
 add edx, edx
 2: cmp edx, ecx
 jl 3f
-mov edi, ebx
-call tile_send
-imul ebp, ebp, 5
-BUBBLE spirits_level, num rbp
-clc
+mov edi, SPIRITS_IN
+mov esi, ebx
+call steam_show
+imul ecx, ebp, 5
+cmp ebp, FULL_JARS
+ja 1f
+BUBBLE spirits_level, num rcx
 RET
+1: BUBBLE spirits_risk, num rcx
+9: RET
 3: AT rcx, spirit_bands
 mov edi, SPIRIT_PULLS - 1
-5: inc edi
+4: inc edi
 cmp [rcx], bpl
 lea rcx, [rcx + 1]
-jb 5b
-jmp 6f
-4: call tile_mine
-cmc
-jnc 9f
-cmp word ptr [r14 + rbx * 2 + PLACE_values], FULL_JARS
-jb 10f
-call 7f
-jc 8f
-mov edi, GOO_PULL
-6: call pull
-push rdi
-push rsi
-lea rbp, [r14 + rbx * 8 + PLACE_tiles]
-call tile_gone
-mov edi, 97
+jb 4b
+GO spirits_blow
+END
+
+FN spirits_blow, rbp, r12
+call pull
+mov ebp, edi
+mov r12d, esi
+mov edi, SPIRITS_BLOW
 mov esi, ebx
-xor edx, edx
-call particle
-pop rsi
-pop rdi
+call steam_show
+lea rax, [r14 + rbx * 8 + PLACE_tiles]
+mov word ptr [rax], WRECK
+and word ptr [rax + TILE_flags], TILE_STAYS
+and word ptr [r14 + rbx * 2 + PLACE_values], 0
+and dword ptr [r14 + rbx * 4 + LIVE_hits], 0
+TOUCH r14
+mov edi, ebx
+call tile_send
+mov edi, ebp
+mov esi, r12d
 mov edx, ebx
-push rdi
 call drop_tile
-pop rdi
-ITEM_NAME rdi
-TELL_WORLD spirits_burst, str rdi
-8: clc
+ITEM_NAME rbp
+TELL_WORLD spirits_burst, str rbp
+RET
+END
+
+FN on_spirits, rbx, r12
+mov ebx, edi
+KEYNUM button
+jc 9f
+cmp eax, GOO
+jne 9f
+mov r12d, eax
+mov esi, eax
+call bag_count
+jc 9f
+call feed_spirits
 9: RET
-7: mov edi, r12d
-or esi, -1
-call bag_change
-BACK
-10: BUBBLE goo_early
-clc
+END
+
+FN spirits_page
+movzx eax, word ptr [r14 + rbx * 2 + PLACE_values]
+imul ecx, eax, 5
+SHOW dlg_spirits, num rax, num rcx
+cmp word ptr [r14 + rbx * 2 + PLACE_values], FULL_JARS
+jb 1f
+SHOW dlg_spirits_risk
+mov edi, GOO
+mov esi, 1
+call port_offer
+1: mov edi, ebx
+call jar_near
+AT rcx, spirits_jar
+AT rax, spirits_no_jar
+cmovc rcx, rax
+SHOW dlg_spirits_end, str rcx
 RET
 END
 
@@ -917,6 +1059,7 @@ call tile_send
 mov edi, GHOST
 mov esi, ebx
 call ghost_new
+FX node
 BUBBLE node_on
 8: clc
 9: RET
@@ -1049,6 +1192,11 @@ call ghost_new
 jc 9f
 mov dword ptr [r14 + LIVE_boss_life], BOSS_LIFE
 and qword ptr [r14 + LIVE_boss_by], 0
+mov rdi, rax
+mov esi, NPC_PLACE
+call ghost_packet
+mov dword ptr [rdi + HEAD_tile_y], LAUGH
+call post_world
 TELL_WORLD boss_here
 9: RET
 END

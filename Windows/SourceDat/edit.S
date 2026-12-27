@@ -27,15 +27,24 @@ wrenches_end:
 
 ROOM note_parts, PART_SIZE*3
 
+FN edit_page
+AT rsi, dlg_tile_edit
+jmp tile_page_as
+END
+
 FN tile_page
+AT rsi, dlg_tile
+tile_page_as:
+push rsi
 call page_begin
+pop rsi
 mov eax, ebx
 xor edx, edx
 div dword ptr [r14 + PLACE_wide]
 movzx ecx, word ptr [r14 + rbx * 8 + PLACE_tiles]
 mov r8, rcx
 ITEM_NAME r8
-SHOW dlg_tile, str r8, num rcx, num rdx, num rax
+SHOW , str r8, num rcx, num rdx, num rax
 RET
 END
 
@@ -93,6 +102,7 @@ GO rax
 END
 
 FN door_page
+call edit_page
 call door_parts
 SHOW dlg_door, at note_parts, at note_parts+PART_SIZE, at note_parts+PART_SIZE*2, num rax
 RET
@@ -130,6 +140,7 @@ RET
 END
 
 FN sign_page
+call edit_page
 mov edi, ebx
 mov esi, NOTE_SIGN
 call note_get
@@ -148,6 +159,7 @@ RET
 END
 
 FN gate_page
+call edit_page
 xor eax, eax
 test word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], TILE_PUBLIC
 setnz al
@@ -169,10 +181,8 @@ mov edi, ebx
 call lock_owner_name
 SHOW dlg_lock_leave, str rax
 GO page_send
-2: call tile_page
-mov edi, ebx
-call lock_owner_name
-SHOW dlg_lock, str rax
+2: call edit_page
+SHOW dlg_lock
 mov edi, ebx
 call note_people
 test eax, eax
@@ -280,9 +290,17 @@ call part_add
 KEYTEXT door_id, DOOR_ID
 call part_add
 xor r13d, r13d
-CHECK checkbox_locked, TILE_CLOSED
+cmp word ptr [r14 + rbx * 8 + PLACE_tiles], PASS_DOOR
+jne 1f
+KEYTEXT pass, DOOR_PASS
+mov rsi, rax
+mov rdi, r12
+rep movsb
+mov r12, rdi
+jmp 2f
+1: CHECK checkbox_locked, TILE_CLOSED
 xor r13d, TILE_CLOSED
-and word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], ~TILE_CLOSED & 0xffff
+2: and word ptr [r14 + rbx * 8 + PLACE_tiles + TILE_flags], ~TILE_CLOSED & 0xffff
 or [r14 + rbx * 8 + PLACE_tiles + TILE_flags], r13w
 AT rax, note_parts
 sub r12d, eax
@@ -387,12 +405,7 @@ AT rax, lock_world_opened
 test r13b, WORLD_PUBLIC
 cmovnz rsi, rax
 TELL_WORLD , str [r15+PLAYER_name]
-3: KEYNUM SetAsHome
-jc 7f
-cmp eax, 1
-jne 7f
-call system_later
-jmp 7f
+3: jmp 7f
 5: CHECK AreaPublic, TILE_PUBLIC
 CHECK IgnoreEmptyAir, LOCK_SKIP_EMPTY
 CHECK AirOnly, LOCK_ONLY_EMPTY
@@ -403,7 +416,7 @@ CHECK RestrictAdmins, LOCK_RESTRICTED
 6: mov edi, ebx
 mov esi, NOTE_LOCK
 call note_get
-jc 9f
+jc 7f
 mov ecx, r13d
 and ecx, AREA_OPTIONS
 mov edx, ecx

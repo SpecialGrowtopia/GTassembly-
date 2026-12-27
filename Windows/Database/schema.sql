@@ -114,3 +114,31 @@ CREATE TABLE IF NOT EXISTS guild_member (
   KEY guild_grade (guild_id, grade),
   CONSTRAINT guild_gone FOREIGN KEY (guild_id) REFERENCES guild (id) ON DELETE CASCADE
 ) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
+
+CREATE TABLE IF NOT EXISTS trail (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  at BIGINT NOT NULL,
+  kind TINYINT UNSIGNED NOT NULL,
+  icon SMALLINT UNSIGNED NOT NULL,
+  account_id INT UNSIGNED NOT NULL,
+  other_id INT UNSIGNED NOT NULL,
+  text VARBINARY(400) NOT NULL,
+  KEY trail_account (account_id, id),
+  KEY trail_other (other_id, id),
+  KEY trail_age (kind, at)
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
+
+DELETE FROM trail WHERE kind = 0 AND at < UNIX_TIMESTAMP() - 604800;
+
+DELETE FROM trail WHERE kind > 0 AND at < UNIX_TIMESTAMP() - 7776000;
+
+CREATE TABLE IF NOT EXISTS device (
+  account_id INT UNSIGNED NOT NULL,
+  digest BINARY(32) NOT NULL,
+  used_at BIGINT NOT NULL,
+  PRIMARY KEY (account_id, digest),
+  KEY device_digest (digest)
+) ENGINE=InnoDB ROW_FORMAT=DYNAMIC;
+
+ALTER TABLE guild
+  ADD COLUMN IF NOT EXISTS mascot INT UNSIGNED NOT NULL DEFAULT 0;

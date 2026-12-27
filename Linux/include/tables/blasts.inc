@@ -61,4 +61,5 @@ BLAST 6420, 15, 0, 0, 0, 0, 0, 0, decor_none, ship_make
 BLAST 6422, 15, 0, 0, 0, 0, 0, 0, decor_none, ship_make
 BLAST 6424, 15, 0, 0, 0, 0, 0, 0, decor_none, ship_make
 BLAST 6666, 15, 0, 0, 0, 0, 0, 0, decor_none, ship_make
+BLAST PROTOSTAR, 61, 0, 0, 0, 0, 0, 0, decor_none, protostar_make
 .set blasts_rows, (. - blasts) / BLAST_ROW

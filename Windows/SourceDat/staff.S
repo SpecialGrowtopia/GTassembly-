@@ -377,11 +377,34 @@ mov rcx, [r15 + PLAYER_account]
 add rcx, ACCOUNT_name
 lea rsi, [rbp + DEED_text]
 LOG info, staff_deed, str rcx, str rax, str rdx, big [rbp+DEED_number], num [rbp+DEED_item], str rsi
+call deed_trail
 clc
 RET
 1: call tell_me
 stc
 2: RET
+END
+
+FN deed_trail
+mov rdi, rbx
+call keep_label
+mov rdx, rax
+lea rcx, [r12 + DEEDROW_word]
+FOLLOW rcx
+mov ecx, [rbp + DEED_item]
+AT r8, nothing
+test ecx, ecx
+jz 1f
+ITEM_NAME rcx
+mov r8, rcx
+1: lea r9, [rbp + DEED_text]
+LINE deed_row, str [r15+PLAYER_name], str rax, str rdx, big [rbp+DEED_number], str r8, str r9
+xor esi, esi
+cmp dword ptr [rbx + KEEP_key], esi
+cmove esi, [rbx + ACCOUNT_id]
+mov edi, HIDDEN | 32
+call buzz_add
+GO keep_now
 END
 
 FN deed_check

@@ -169,6 +169,8 @@ call fish_wait
 call stand_tile
 mov [r15 + PLAYER_fish_stand], eax
 mov [r15 + PLAYER_fish_place], r14
+mov esi, ebx
+call fish_line
 BUBBLE fish_cast
 mov edi, FISH_HAT
 call wearing
@@ -187,6 +189,20 @@ RET
 9: BUBBLE fish_season
 stc
 RET
+END
+
+FN fish_line
+mov eax, 0x1F
+call out_begin
+call head_mine
+GO post_seen
+1: RET
+END
+
+FN fish_stop
+xor esi, esi
+mov [r15 + PLAYER_fish_place], rsi
+GO fish_line
 END
 
 FN fish_wait, r12
@@ -216,7 +232,7 @@ mov rax, [r15 + PLAYER_fish_place]
 test rax, rax
 jz 4f
 cmp rax, r14
-jne 3f
+jne 5f
 call stand_tile
 cmp eax, [r15 + PLAYER_fish_stand]
 jne 3f
@@ -238,13 +254,16 @@ movzx ecx, word ptr [rcx + 4]
 add rax, rcx
 mov [r15 + PLAYER_fish_end], rax
 NOTICE fish_bite
+FX bite, [r15 + PLAYER_fish_tile]
 jmp 4f
 2: cmp rax, rdx
 jbe 4f
 call fish_wait
 jmp 4f
-3: and qword ptr [r15 + PLAYER_fish_place], 0
+3: call fish_stop
 BUBBLE fish_gone
+jmp 4f
+5: and qword ptr [r15 + PLAYER_fish_place], 0
 4: ENDEACH
 RET
 END
@@ -328,7 +347,7 @@ jne 9f
 cmp [r15 + PLAYER_fish_tile], ebx
 stc
 jne 9f
-and qword ptr [r15 + PLAYER_fish_place], 0
+call fish_stop
 cmp qword ptr [r15 + PLAYER_fish_end], 0
 je 7f
 mov rax, [rip + now_ms]
@@ -471,10 +490,18 @@ movzx ebx, word ptr [rax]
 2: mov edi, ebx
 mov esi, 1
 call bag_give
+mov edi, ebx
+mov esi, 1
+call fish_fly
 ITEM_NAME rbx
 HERALD fish_found, str [r15 + PLAYER_name], str rbx
 clc
 3: RET
+END
+
+FN fish_fly
+mov edx, [r15 + PLAYER_fish_tile]
+GO fly_mine
 END
 
 FN fish_land, rbx, rbp, r12
@@ -497,6 +524,9 @@ movzx r12d, word ptr [rax + 4]
 mov edi, ebx
 mov esi, ebp
 call bag_give
+mov edi, ebx
+mov esi, ebp
+call fish_fly
 AT rdx, nothing
 cmp ebp, r12d
 jb 1f
@@ -691,7 +721,9 @@ div ecx
 mov esi, eax
 mov edi, r12d
 mov edx, ebx
-GO drop_tile
+call drop_tile
+FX bite
+RET
 7: BUBBLE trap_wait
 RET
 8: BUBBLE trap_empty

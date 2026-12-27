@@ -1,3 +1,41 @@
+.set wavs, 0
+.macro WAV names:vararg
+.irp name, \names
+.set WAV_\name, wavs
+.set wavs, wavs + 1
+.endr
+.endm
+#include "tables/wavs.inc"
+.purgem WAV
+
+.macro HEARD sound, texts:vararg
+.irp text, \texts
+.set heard_\text, WAV_\sound
+.endr
+.endm
+#include "tables/heard.inc"
+.purgem HEARD
+
+.macro HEAR who, sound
+mov edi, WAV_\sound
+call hear_\who
+.endm
+
+.macro HEAR_TO player, sound
+mov rsi, \player
+mov edi, WAV_\sound
+call hear_to
+.endm
+
+.macro HEARD_AS who, text
+.ifnb \text
+.ifdef heard_\text
+mov edi, heard_\text
+call hear_\who
+.endif
+.endif
+.endm
+
 .macro VARIANT name, text, kinds
 .set args_\name, 0
 .irpc kind, \kinds
@@ -25,6 +63,9 @@ push \value
 .endif
 .ifc \kind,big
 .set mask, mask | 2
+.endif
+.ifc \kind,sum
+.set mask, mask | 3
 .endif
 .set pushed, pushed + 1
 .endm
@@ -73,6 +114,7 @@ CALL_WITH fill, \text, \args
 
 .macro TELL text, args:vararg
 CALL_WITH tell_me, \text, \args
+HEARD_AS me, \text
 .endm
 
 .macro RAW text, args:vararg
@@ -130,21 +172,36 @@ call key_number
 
 .macro BUBBLE text, args:vararg
 CALL_WITH bubble_me, \text, \args
+HEARD_AS me, \text
 .endm
 
 .macro NOTICE text, args:vararg
 CALL_WITH notice_me, \text, \args
+HEARD_AS me, \text
 .endm
 
 .macro TELL_WORLD text, args:vararg
 CALL_WITH tell_world, \text, \args
+HEARD_AS world, \text
 .endm
 
 .macro HERALD text, args:vararg
 CALL_WITH herald, \text, \args
+HEARD_AS seen, \text
 .endm
 
 .macro SOUND file
 AT rsi, \file
 call sound_world
+.endm
+
+.macro FX name, tile=ebx
+mov edi, \tile
+AT rsi, fx_\name
+call fx_at
+.endm
+
+.macro FXME name
+AT rsi, fx_\name
+call fx_me
 .endm

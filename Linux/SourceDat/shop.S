@@ -664,6 +664,7 @@ END
 
 FN store_done
 call store_say
+HEAR me, cash_register
 call gems_send
 GO keep_now
 END

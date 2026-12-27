@@ -134,6 +134,9 @@ ENDS
 
 CONST
 #include "tables/ills.inc"
+.if ills_end - ills - ILLS * ILL_SIZE
+.error "surgery.S"
+.endif
 .balign 2
 steady: .short 3130, 6252, 9068, 0
 steady_food: .short 6912, 5114, 0
@@ -1337,6 +1340,7 @@ mov rsi, rdi
 BUBBLE
 mov rsi, rbp
 TELL
+FXME lost
 AT rax, op_dead_left
 cmp rbp, rax
 je 1f
@@ -1439,6 +1443,7 @@ jne 1f
 TELL op_trained, num rax
 GO op_over
 1: call op_feat
+FX healed, [rbx+SURG_tile]
 mov eax, [rbx + SURG_tile]
 mov edi, BED
 cmp word ptr [r14 + rax * 8 + PLACE_tiles], SICKBAY
